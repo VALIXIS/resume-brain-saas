@@ -36,12 +36,19 @@ export function App() {
 
   // Upload & Scan Resume Flow
   const handleUploadResumeFile = async (file: File) => {
+    const lowerName = file.name.toLowerCase();
+    if (lowerName.endsWith('.doc') || lowerName.endsWith('.docx')) {
+      alert('Please upload a PDF (.pdf) or plain text (.txt) resume so we can extract text cleanly without formatting symbols.');
+      return;
+    }
+
+    setPendingParsedResume(null);
     setScanningFileName(file.name);
     setCurrentScreen('scanning');
 
     try {
       let rawText = '';
-      if (file.type === 'application/pdf' || file.name.endsWith('.pdf')) {
+      if (file.type === 'application/pdf' || lowerName.endsWith('.pdf')) {
         rawText = await extractTextFromPdf(file);
       } else {
         rawText = await file.text();
@@ -51,8 +58,7 @@ export function App() {
       setPendingParsedResume(parsed);
     } catch (err) {
       console.error('Failed to parse uploaded resume file:', err);
-      // Fallback: load structured default with file name
-      const fallback = resetToSampleResume();
+      const fallback = parseResumeText('');
       fallback.title = `${file.name.replace(/\.[^/.]+$/, '')} (Parsed)`;
       setPendingParsedResume(fallback);
     }
@@ -132,6 +138,7 @@ export function App() {
     return (
       <ScanningScreen
         fileName={scanningFileName}
+        isReady={pendingParsedResume !== null}
         onScanFinished={handleScanAnimationFinished}
       />
     );

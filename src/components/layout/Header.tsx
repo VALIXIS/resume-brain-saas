@@ -197,7 +197,7 @@ export const Header: React.FC<HeaderProps> = ({
         <input
           ref={scanInputRef}
           type="file"
-          accept=".pdf,.txt,.doc,.docx"
+          accept=".pdf,.txt,.md"
           onChange={handleScanFileChange}
           className="hidden"
         />

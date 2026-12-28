@@ -5,29 +5,31 @@ import { CheckCircle2, ShieldCheck, Cpu } from 'lucide-react';
 
 interface ScanningScreenProps {
   fileName?: string;
+  isReady?: boolean;
   onScanFinished: () => void;
 }
 
 const SCAN_STEPS = [
-  { label: 'Reading document structure & layout layers...', time: 600 },
-  { label: 'Extracting candidate identity, verified contact & links...', time: 1300 },
-  { label: 'Mapping career chronology, company roles & bullet points...', time: 2100 },
-  { label: 'Indexing 600+ technical skills & core competencies...', time: 2800 },
-  { label: 'Executing ATS Radar diagnostic & quantified metric audit...', time: 3400 },
-  { label: 'Optimization complete! Launching live editing workspace...', time: 3900 },
+  { label: 'Reading document structure & layout layers...', time: 250 },
+  { label: 'Extracting candidate identity, verified contact & links...', time: 600 },
+  { label: 'Mapping career chronology, company roles & bullet points...', time: 950 },
+  { label: 'Indexing technical skills & core competencies...', time: 1300 },
+  { label: 'Executing ATS Radar diagnostic & quantified metric audit...', time: 1550 },
+  { label: 'Optimization complete! Launching live editing workspace...', time: 1750 },
 ];
 
-export const ScanningScreen: React.FC<ScanningScreenProps> = ({ fileName, onScanFinished }) => {
+export const ScanningScreen: React.FC<ScanningScreenProps> = ({ fileName, isReady = true, onScanFinished }) => {
   const [currentStepIndex, setCurrentStepIndex] = useState(0);
   const [progress, setProgress] = useState(12);
+  const [minDurationElapsed, setMinDurationElapsed] = useState(false);
 
   useEffect(() => {
     const startTime = Date.now();
-    const duration = 4000;
+    const duration = 1800;
 
     const interval = setInterval(() => {
       const elapsed = Date.now() - startTime;
-      const pct = Math.min(100, Math.round((elapsed / duration) * 100));
+      const pct = Math.min(isReady ? 100 : 99, Math.round((elapsed / duration) * 100));
       setProgress(pct);
 
       const stepIdx = SCAN_STEPS.findIndex((s, i) => {
@@ -41,12 +43,20 @@ export const ScanningScreen: React.FC<ScanningScreenProps> = ({ fileName, onScan
 
       if (elapsed >= duration) {
         clearInterval(interval);
-        setTimeout(onScanFinished, 300);
+        setMinDurationElapsed(true);
       }
     }, 50);
 
     return () => clearInterval(interval);
-  }, [onScanFinished]);
+  }, []);
+
+  useEffect(() => {
+    if (minDurationElapsed && isReady) {
+      setProgress(100);
+      const t = setTimeout(onScanFinished, 200);
+      return () => clearTimeout(t);
+    }
+  }, [minDurationElapsed, isReady, onScanFinished]);
 
   return (
     <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-slate-950 text-slate-100 p-6 overflow-hidden">

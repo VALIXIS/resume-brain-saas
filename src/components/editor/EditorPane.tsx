@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { Resume, Experience, Education, Project, Skill, Certification, Language } from '../../core/types/resume';
 import { improveWithAI } from '../../core/services/aiService';
 import { AiBulletModal } from './AiBulletModal';
@@ -12,6 +12,8 @@ import {
   Sparkles,
   Plus,
   Trash2,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 
 interface EditorPaneProps {
@@ -23,6 +25,7 @@ export const EditorPane: React.FC<EditorPaneProps> = ({ resume, onChange }) => {
   const [activeTab, setActiveTab] = useState<'info' | 'summary' | 'exp' | 'edu' | 'skills' | 'proj' | 'certs'>('info');
   const [isAiLoading, setIsAiLoading] = useState(false);
   const [newSkillText, setNewSkillText] = useState('');
+  const contentScrollRef = useRef<HTMLDivElement>(null);
   const [bulletModal, setBulletModal] = useState<{
     isOpen: boolean;
     expIndex: number;
@@ -236,11 +239,18 @@ export const EditorPane: React.FC<EditorPaneProps> = ({ resume, onChange }) => {
 
   const addLanguage = () => {
     const newLang: Language = {
-      id: `lang_${Date.now()}`,
+      id: `lang_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
       name: '',
       proficiency: 'Professional',
     };
     onChange({ ...resume, languages: [...resume.languages, newLang] });
+  };
+
+  const updateLanguage = (id: string, updated: Partial<Language>) => {
+    onChange({
+      ...resume,
+      languages: resume.languages.map((l) => (l.id === id ? { ...l, ...updated } : l)),
+    });
   };
 
   const removeLanguage = (id: string) => {
@@ -264,6 +274,15 @@ export const EditorPane: React.FC<EditorPaneProps> = ({ resume, onChange }) => {
     { id: 'certs', label: 'Certs & More', icon: Award },
   ];
 
+  const currentTabIndex = navItems.findIndex((item) => item.id === activeTab);
+  const prevTab = currentTabIndex > 0 ? navItems[currentTabIndex - 1] : null;
+  const nextTab = currentTabIndex < navItems.length - 1 ? navItems[currentTabIndex + 1] : null;
+
+  const handleSelectTab = (tabId: NavItem['id']) => {
+    setActiveTab(tabId);
+    contentScrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   return (
     <div className="flex flex-col h-full bg-slate-900 border-r border-slate-800 text-slate-100">
       {/* Navigation Bar */}
@@ -274,7 +293,7 @@ export const EditorPane: React.FC<EditorPaneProps> = ({ resume, onChange }) => {
           return (
             <button
               key={item.id}
-              onClick={() => setActiveTab(item.id)}
+              onClick={() => handleSelectTab(item.id)}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition ${
                 isActive
                   ? 'bg-indigo-600 text-white shadow-sm'
@@ -294,7 +313,7 @@ export const EditorPane: React.FC<EditorPaneProps> = ({ resume, onChange }) => {
       </div>
 
       {/* Editor Content Area */}
-      <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6">
+      <div ref={contentScrollRef} className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6">
         {/* Contact Info Tab */}
         {activeTab === 'info' && (
           <div className="space-y-4 animate-in fade-in duration-150">
@@ -829,19 +848,82 @@ export const EditorPane: React.FC<EditorPaneProps> = ({ resume, onChange }) => {
                 </button>
               </div>
 
-              <div className="flex flex-wrap gap-2">
-                {resume.languages.map((l) => (
-                  <span
-                    key={l.id}
-                    className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-800 text-xs text-slate-200"
-                  >
-                    <span>{l.name} ({l.proficiency})</span>
-                    <button onClick={() => removeLanguage(l.id)} className="text-slate-500 hover:text-rose-400">×</button>
-                  </span>
-                ))}
-              </div>
+              {resume.languages.length === 0 ? (
+                <p className="text-xs text-slate-500 italic">No languages added yet. Click "Add Language" to include spoken or written languages.</p>
+              ) : (
+                <div className="space-y-2.5">
+                  {resume.languages.map((l) => (
+                    <div
+                      key={l.id}
+                      className="p-3 rounded-xl bg-slate-950 border border-slate-800 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5"
+                    >
+                      <input
+                        type="text"
+                        value={l.name}
+                        onChange={(e) => updateLanguage(l.id, { name: e.target.value })}
+                        placeholder="Language (e.g. English, Spanish)"
+                        className="flex-1 px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-xs text-slate-100 focus:outline-none focus:border-indigo-500"
+                      />
+                      <select
+                        value={l.proficiency}
+                        onChange={(e) => updateLanguage(l.id, { proficiency: e.target.value })}
+                        className="sm:w-40 px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-xs text-slate-100 focus:outline-none focus:border-indigo-500"
+                      >
+                        <option value="Native">Native</option>
+                        <option value="Fluent">Fluent</option>
+                        <option value="Professional">Professional</option>
+                        <option value="Conversational">Conversational</option>
+                        <option value="Basic">Basic</option>
+                      </select>
+                      <button
+                        onClick={() => removeLanguage(l.id)}
+                        className="p-1.5 text-slate-400 hover:text-rose-400 rounded transition self-end sm:self-center"
+                        title="Remove language"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
+        )}
+      </div>
+
+      {/* Section Step Footer (Previous / Next Page) */}
+      <div className="flex items-center justify-between px-4 sm:px-6 py-3 border-t border-slate-800 bg-slate-950/60 shrink-0">
+        <button
+          type="button"
+          onClick={() => prevTab && handleSelectTab(prevTab.id)}
+          disabled={!prevTab}
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-800 bg-slate-900 text-slate-200 hover:bg-slate-800 disabled:opacity-35 disabled:pointer-events-none transition"
+        >
+          <ChevronLeft className="w-3.5 h-3.5" />
+          <span>{prevTab ? `Previous: ${prevTab.label}` : 'Previous'}</span>
+        </button>
+
+        <span className="text-[11px] font-medium text-slate-400 hidden sm:inline">
+          Page {currentTabIndex + 1} of {navItems.length}
+        </span>
+
+        {nextTab ? (
+          <button
+            type="button"
+            onClick={() => handleSelectTab(nextTab.id)}
+            className="flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition shadow-sm"
+          >
+            <span>Next Page: {nextTab.label}</span>
+            <ChevronRight className="w-3.5 h-3.5" />
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={() => handleSelectTab(navItems[0].id)}
+            className="flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 transition"
+          >
+            <span>Back to Start</span>
+          </button>
         )}
       </div>
 

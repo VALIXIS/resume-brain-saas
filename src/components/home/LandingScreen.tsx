@@ -170,7 +170,7 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
         <input
           ref={fileInputRef}
           type="file"
-          accept=".pdf,.txt,.doc,.docx"
+          accept=".pdf,.txt,.md"
           onChange={handleFileChange}
           className="hidden"
         />
