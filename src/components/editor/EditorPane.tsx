@@ -240,11 +240,35 @@ export const EditorPane: React.FC<EditorPaneProps> = ({ resume, onChange }) => {
   const addLanguage = () => {
     const newLang: Language = {
       id: `lang_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
-      name: '',
-      proficiency: 'Professional',
+      name: 'Telugu',
+      proficiency: 'Native',
     };
     onChange({ ...resume, languages: [...resume.languages, newLang] });
   };
+
+  const LANGUAGE_OPTIONS = [
+    'English',
+    'Telugu',
+    'Hindi',
+    'Tamil',
+    'Kannada',
+    'Malayalam',
+    'Marathi',
+    'Bengali',
+    'Gujarati',
+    'Punjabi',
+    'Urdu',
+    'Spanish',
+    'French',
+    'German',
+    'Italian',
+    'Portuguese',
+    'Arabic',
+    'Mandarin',
+    'Japanese',
+    'Korean',
+    'Russian',
+  ];
 
   const updateLanguage = (id: string, updated: Partial<Language>) => {
     onChange({
@@ -852,38 +876,58 @@ export const EditorPane: React.FC<EditorPaneProps> = ({ resume, onChange }) => {
                 <p className="text-xs text-slate-500 italic">No languages added yet. Click "Add Language" to include spoken or written languages.</p>
               ) : (
                 <div className="space-y-2.5">
-                  {resume.languages.map((l) => (
-                    <div
-                      key={l.id}
-                      className="p-3 rounded-xl bg-slate-950 border border-slate-800 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5"
-                    >
-                      <input
-                        type="text"
-                        value={l.name}
-                        onChange={(e) => updateLanguage(l.id, { name: e.target.value })}
-                        placeholder="Language (e.g. English, Spanish)"
-                        className="flex-1 px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-xs text-slate-100 focus:outline-none focus:border-indigo-500"
-                      />
-                      <select
-                        value={l.proficiency}
-                        onChange={(e) => updateLanguage(l.id, { proficiency: e.target.value })}
-                        className="sm:w-40 px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-xs text-slate-100 focus:outline-none focus:border-indigo-500"
+                  {resume.languages.map((l) => {
+                    const isPreset = LANGUAGE_OPTIONS.includes(l.name);
+                    return (
+                      <div
+                        key={l.id}
+                        className="p-3 rounded-xl bg-slate-950 border border-slate-800 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5"
                       >
-                        <option value="Native">Native</option>
-                        <option value="Fluent">Fluent</option>
-                        <option value="Professional">Professional</option>
-                        <option value="Conversational">Conversational</option>
-                        <option value="Basic">Basic</option>
-                      </select>
-                      <button
-                        onClick={() => removeLanguage(l.id)}
-                        className="p-1.5 text-slate-400 hover:text-rose-400 rounded transition self-end sm:self-center"
-                        title="Remove language"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </div>
-                  ))}
+                        <select
+                          value={isPreset ? l.name : '__custom__'}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            updateLanguage(l.id, { name: val === '__custom__' ? '' : val });
+                          }}
+                          className="flex-1 px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-xs text-slate-100 focus:outline-none focus:border-indigo-500"
+                        >
+                          {LANGUAGE_OPTIONS.map((langName) => (
+                            <option key={langName} value={langName}>
+                              {langName}
+                            </option>
+                          ))}
+                          <option value="__custom__">Other (Type custom...)</option>
+                        </select>
+                        {!isPreset && (
+                          <input
+                            type="text"
+                            value={l.name}
+                            onChange={(e) => updateLanguage(l.id, { name: e.target.value })}
+                            placeholder="Enter language name"
+                            className="flex-1 px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-xs text-slate-100 focus:outline-none focus:border-indigo-500"
+                          />
+                        )}
+                        <select
+                          value={l.proficiency}
+                          onChange={(e) => updateLanguage(l.id, { proficiency: e.target.value })}
+                          className="sm:w-40 px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-xs text-slate-100 focus:outline-none focus:border-indigo-500"
+                        >
+                          <option value="Native">Native</option>
+                          <option value="Fluent">Fluent</option>
+                          <option value="Professional">Professional</option>
+                          <option value="Conversational">Conversational</option>
+                          <option value="Basic">Basic</option>
+                        </select>
+                        <button
+                          onClick={() => removeLanguage(l.id)}
+                          className="p-1.5 text-slate-400 hover:text-rose-400 rounded transition self-end sm:self-center"
+                          title="Remove language"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    );
+                  })}
                 </div>
               )}
             </div>
