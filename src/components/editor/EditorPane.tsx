@@ -944,7 +944,7 @@ export const EditorPane: React.FC<EditorPaneProps> = ({ resume, onChange }) => {
           className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-800 bg-slate-900 text-slate-200 hover:bg-slate-800 disabled:opacity-35 disabled:pointer-events-none transition"
         >
           <ChevronLeft className="w-3.5 h-3.5" />
-          <span>{prevTab ? `Previous: ${prevTab.label}` : 'Previous'}</span>
+          <span>Previous</span>
         </button>
 
         <span className="text-[11px] font-medium text-slate-400 hidden sm:inline">
@@ -957,7 +957,7 @@ export const EditorPane: React.FC<EditorPaneProps> = ({ resume, onChange }) => {
             onClick={() => handleSelectTab(nextTab.id)}
             className="flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition shadow-sm"
           >
-            <span>Next Page: {nextTab.label}</span>
+            <span>Next Page</span>
             <ChevronRight className="w-3.5 h-3.5" />
           </button>
         ) : (
