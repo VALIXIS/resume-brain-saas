@@ -1,7 +1,14 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
+import { User } from 'firebase/auth';
 import { AtsResult, Resume } from '../../core/types/resume';
 import { exportResumeToPdf } from '../../core/services/pdfService';
 import { exportResumeToJson, resetToSampleResume } from '../../core/services/storageService';
+import {
+  logWebUsage,
+  onAuthChange,
+  signInWithGoogle,
+  signOutUser,
+} from '../../core/services/firebaseService';
 import { Logo } from '../common/Logo';
 import {
   Download,
@@ -13,6 +20,8 @@ import {
   MoreVertical,
   Home,
   UploadCloud,
+  LogIn,
+  LogOut,
 } from 'lucide-react';
 
 interface HeaderProps {
@@ -35,11 +44,29 @@ export const Header: React.FC<HeaderProps> = ({
   onUploadFile,
 }) => {
   const [showMenu, setShowMenu] = useState(false);
+  const [user, setUser] = useState<User | null>(null);
   const jsonInputRef = useRef<HTMLInputElement>(null);
   const scanInputRef = useRef<HTMLInputElement>(null);
 
+  useEffect(() => {
+    return onAuthChange((u) => setUser(u));
+  }, []);
+
   const handleExportPdf = () => {
     exportResumeToPdf(resume.personalInfo.fullName || 'Resume');
+    void logWebUsage('pdf_export', { template: resume.templateId });
+  };
+
+  const handleAuthAction = async () => {
+    try {
+      if (user) {
+        await signOutUser();
+      } else {
+        await signInWithGoogle();
+      }
+    } catch {
+      // Popup closed or blocked
+    }
   };
 
   const handleExportJson = () => {
@@ -176,6 +203,23 @@ export const Header: React.FC<HeaderProps> = ({
                 <Upload className="w-4 h-4 text-emerald-400" /> Import JSON Backup
               </button>
               <div className="border-t border-slate-800 my-1" />
+              <button
+                onClick={() => {
+                  void handleAuthAction();
+                  setShowMenu(false);
+                }}
+                className="w-full text-left px-3 py-2 rounded-lg text-xs text-slate-300 hover:bg-slate-800 hover:text-white transition flex items-center gap-2"
+              >
+                {user ? (
+                  <>
+                    <LogOut className="w-4 h-4 text-amber-400" /> Sign Out ({user.email?.split('@')[0]})
+                  </>
+                ) : (
+                  <>
+                    <LogIn className="w-4 h-4 text-indigo-400" /> Sign In with Google
+                  </>
+                )}
+              </button>
               <button
                 onClick={handleResetSample}
                 className="w-full text-left px-3 py-2 rounded-lg text-xs text-rose-400 hover:bg-rose-500/10 transition flex items-center gap-2"
