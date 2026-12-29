@@ -15,31 +15,19 @@ export const ModernClassic: React.FC<TemplateProps> = ({ resume }) => {
         <h1 className="text-3xl font-extrabold tracking-tight text-slate-900 mb-1">{personalInfo.fullName || 'Your Name'}</h1>
         <p className="text-base font-semibold text-indigo-700 tracking-wide mb-2">{personalInfo.jobTitle || 'Your Professional Title'}</p>
         
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600">
-          {personalInfo.email && (
-            <span className="flex items-center gap-1 font-medium text-slate-700">
-              <span className="text-indigo-600">✉</span> {personalInfo.email}
-            </span>
-          )}
-          {personalInfo.phone && (
-            <span className="flex items-center gap-1">
-              <span className="text-indigo-600">☎</span> {personalInfo.phone}
-            </span>
-          )}
-          {personalInfo.location && (
-            <span className="flex items-center gap-1">
-              <span className="text-indigo-600">📍</span> {personalInfo.location}
-            </span>
-          )}
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600">
+          {personalInfo.email && <span className="font-medium text-slate-700">{personalInfo.email}</span>}
+          {personalInfo.phone && <span>• {personalInfo.phone}</span>}
+          {personalInfo.location && <span>• {personalInfo.location}</span>}
           {personalInfo.website && (
-            <a href={personalInfo.website} target="_blank" rel="noreferrer" className="text-indigo-600 hover:underline">
+            <span>• <a href={personalInfo.website} target="_blank" rel="noreferrer" className="text-indigo-600 hover:underline">
               {personalInfo.website.replace(/^https?:\/\//, '')}
-            </a>
+            </a></span>
           )}
           {socialLinks.map((link) => (
-            <a key={link.id} href={link.url} target="_blank" rel="noreferrer" className="text-indigo-600 hover:underline">
+            <span key={link.id}>• <a href={link.url} target="_blank" rel="noreferrer" className="text-indigo-600 hover:underline">
               {link.platform}: {link.url.replace(/^https?:\/\/(www\.)?/, '')}
-            </a>
+            </a></span>
           ))}
         </div>
       </header>
@@ -179,8 +167,8 @@ export const ModernClassic: React.FC<TemplateProps> = ({ resume }) => {
         </section>
       )}
 
-      {/* Certifications & Languages */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      {/* Certifications & Languages (Single-Column ATS Safe) */}
+      <div className="space-y-5">
         {certifications.length > 0 && (
           <section>
             <h2 className="text-xs font-bold uppercase tracking-widest text-indigo-900 border-b border-slate-200 pb-1 mb-2">
@@ -202,7 +190,7 @@ export const ModernClassic: React.FC<TemplateProps> = ({ resume }) => {
             <h2 className="text-xs font-bold uppercase tracking-widest text-indigo-900 border-b border-slate-200 pb-1 mb-2">
               Languages
             </h2>
-            <div className="flex flex-wrap gap-2 text-xs text-slate-700">
+            <div className="flex flex-wrap gap-3 text-xs text-slate-700">
               {languages.map((lang) => (
                 <span key={lang.id} className="font-medium text-slate-800">
                   {lang.name} <span className="text-slate-500 font-normal">({lang.proficiency})</span>

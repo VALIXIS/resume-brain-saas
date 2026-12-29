@@ -32,7 +32,7 @@ export const TechModern: React.FC<TemplateProps> = ({ resume }) => {
       {summary.summaryText && (
         <section className="mb-5 bg-slate-50 border border-slate-200/60 rounded-md p-3">
           <h2 className="text-[11px] font-mono font-bold uppercase tracking-wider text-emerald-800 mb-1">
-            // About & Core Focus
+            Professional Summary
           </h2>
           <p className="text-slate-700 text-xs leading-normal">{summary.summaryText}</p>
         </section>
@@ -42,7 +42,7 @@ export const TechModern: React.FC<TemplateProps> = ({ resume }) => {
       {skills.length > 0 && (
         <section className="mb-5">
           <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900 border-b-2 border-slate-200 pb-1 mb-2.5">
-            Technical Arsenal
+            Technical Skills
           </h2>
           <div className="flex flex-wrap gap-1.5">
             {skills.map((skill) => (
@@ -78,7 +78,7 @@ export const TechModern: React.FC<TemplateProps> = ({ resume }) => {
                 <div className="text-slate-700 text-xs space-y-1">
                   {exp.description.split('\n').filter(Boolean).map((bullet, idx) => (
                     <div key={idx} className="flex items-start gap-1.5">
-                      <span className="text-emerald-500 font-mono">❯</span>
+                      <span className="text-emerald-600 font-mono">•</span>
                       <span>{bullet.replace(/^[•\-\*]\s*/, '')}</span>
                     </div>
                   ))}
@@ -114,7 +114,7 @@ export const TechModern: React.FC<TemplateProps> = ({ resume }) => {
                 <div className="text-xs text-slate-700 space-y-1">
                   {proj.description.split('\n').filter(Boolean).map((bullet, idx) => (
                     <div key={idx} className="flex items-start gap-1.5">
-                      <span className="text-emerald-600 leading-none mt-1 font-bold">›</span>
+                      <span className="text-emerald-600 leading-none mt-1 font-bold">•</span>
                       <span>{bullet.replace(/^[•\-\*›]\s*/, '')}</span>
                     </div>
                   ))}
@@ -125,15 +125,15 @@ export const TechModern: React.FC<TemplateProps> = ({ resume }) => {
         </section>
       )}
 
-      {/* Education & Certs */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-5">
+      {/* Education, Certifications & Languages (Single-Column ATS Safe) */}
+      <div className="space-y-5 mb-5">
         {educationList.length > 0 && (
           <section>
             <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900 border-b-2 border-slate-200 pb-1 mb-2">
               Education
             </h2>
             {educationList.map((edu) => (
-              <div key={edu.id} className="text-xs space-y-0.5">
+              <div key={edu.id} className="text-xs space-y-0.5 mb-2">
                 <p className="font-bold text-slate-900">
                   {edu.degree}
                   {edu.fieldOfStudy && !edu.degree.toLowerCase().includes(edu.fieldOfStudy.toLowerCase()) ? ` in ${edu.fieldOfStudy}` : ''}
@@ -158,10 +158,21 @@ export const TechModern: React.FC<TemplateProps> = ({ resume }) => {
             <ul className="text-xs text-slate-700 space-y-1">
               {certifications.map((c) => (
                 <li key={c.id}>
-                  <span className="font-semibold text-slate-900">{c.name}</span> ({c.issuingOrganization})
+                  <span className="font-semibold text-slate-900">{c.name}</span>{c.issuingOrganization ? ` (${c.issuingOrganization})` : ''}
                 </li>
               ))}
             </ul>
+          </section>
+        )}
+
+        {languages.length > 0 && (
+          <section>
+            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900 border-b-2 border-slate-200 pb-1 mb-2">
+              Languages
+            </h2>
+            <p className="text-xs text-slate-700">
+              {languages.map((l) => `${l.name} (${l.proficiency})`).join(' · ')}
+            </p>
           </section>
         )}
       </div>

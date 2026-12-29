@@ -19,8 +19,21 @@ export const AcademicCv: React.FC<TemplateProps> = ({ resume }) => {
           {personalInfo.email && <span>Email: {personalInfo.email}</span>}
           {personalInfo.phone && <span>Tel: {personalInfo.phone}</span>}
           {personalInfo.website && <span>Web: <a href={personalInfo.website} target="_blank" rel="noreferrer" className="underline">{personalInfo.website.replace(/^https?:\/\//, '')}</a></span>}
+          {socialLinks.map((l) => (
+            <span key={l.id}><a href={l.url} target="_blank" rel="noreferrer" className="underline">{l.platform}</a></span>
+          ))}
         </div>
       </header>
+
+      {/* Summary */}
+      {summary.summaryText && (
+        <section className="mb-5">
+          <h2 className="text-xs font-sans font-bold uppercase tracking-widest text-slate-900 border-b border-slate-200 pb-1 mb-2">
+            Summary
+          </h2>
+          <p className="text-slate-800 text-xs leading-relaxed">{summary.summaryText}</p>
+        </section>
+      )}
 
       {/* Education */}
       {educationList.length > 0 && (
@@ -126,12 +139,12 @@ export const AcademicCv: React.FC<TemplateProps> = ({ resume }) => {
         </section>
       )}
 
-      {/* Languages & Skills */}
-      <div className="grid grid-cols-2 gap-4 mb-5">
+      {/* Skills & Languages (Single-Column ATS Safe) */}
+      <div className="space-y-5 mb-5">
         {skills.length > 0 && (
           <section>
             <h2 className="text-xs font-sans font-bold uppercase tracking-widest text-slate-900 border-b border-slate-200 pb-1 mb-1.5">
-              Methodological Expertise
+              Skills & Methodological Expertise
             </h2>
             <p className="text-xs font-sans text-slate-700">{skills.map(s => s.name).join(', ')}</p>
           </section>
@@ -142,7 +155,7 @@ export const AcademicCv: React.FC<TemplateProps> = ({ resume }) => {
             <h2 className="text-xs font-sans font-bold uppercase tracking-widest text-slate-900 border-b border-slate-200 pb-1 mb-1.5">
               Languages
             </h2>
-            <p className="text-xs font-sans text-slate-700">{languages.map(l => `${l.name} (${l.proficiency})`).join('; ')}</p>
+            <p className="text-xs font-sans text-slate-700">{languages.map(l => `${l.name} (${l.proficiency})`).join(' · ')}</p>
           </section>
         )}
       </div>

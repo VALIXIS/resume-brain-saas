@@ -32,7 +32,7 @@ export const CreativeProfessional: React.FC<TemplateProps> = ({ resume }) => {
       {summary.summaryText && (
         <section className="mb-5">
           <h2 className="text-xs font-bold uppercase tracking-wider text-indigo-900 border-b border-indigo-100 pb-1 mb-2">
-            Profile Overview
+            Professional Summary
           </h2>
           <p className="text-slate-700 leading-relaxed text-xs">{summary.summaryText}</p>
         </section>
@@ -42,7 +42,7 @@ export const CreativeProfessional: React.FC<TemplateProps> = ({ resume }) => {
       {experiences.length > 0 && (
         <section className="mb-5">
           <h2 className="text-xs font-bold uppercase tracking-wider text-indigo-900 border-b border-indigo-100 pb-1 mb-3">
-            Career History
+            Experience
           </h2>
           <div className="space-y-4">
             {experiences.map((exp) => (
@@ -75,7 +75,7 @@ export const CreativeProfessional: React.FC<TemplateProps> = ({ resume }) => {
       {projects.length > 0 && (
         <section className="mb-5">
           <h2 className="text-xs font-bold uppercase tracking-wider text-indigo-900 border-b border-indigo-100 pb-1 mb-3">
-            Selected Highlights & Case Studies
+            Projects
           </h2>
           <div className="space-y-3">
             {projects.map((proj) => (
@@ -101,12 +101,12 @@ export const CreativeProfessional: React.FC<TemplateProps> = ({ resume }) => {
         </section>
       )}
 
-      {/* Skills & Education */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-5">
+      {/* Skills, Education, Certifications & Languages (Single-Column ATS Safe) */}
+      <div className="space-y-5 mb-5">
         {skills.length > 0 && (
           <section>
             <h2 className="text-xs font-bold uppercase tracking-wider text-indigo-900 border-b border-indigo-100 pb-1 mb-2">
-              Core Skills
+              Skills
             </h2>
             <div className="flex flex-wrap gap-1.5">
               {skills.map((skill) => (
@@ -124,7 +124,7 @@ export const CreativeProfessional: React.FC<TemplateProps> = ({ resume }) => {
               Education
             </h2>
             {educationList.map((edu) => (
-              <div key={edu.id} className="text-xs space-y-0.5">
+              <div key={edu.id} className="text-xs space-y-0.5 mb-2">
                 <p className="font-bold text-slate-900">
                   {edu.degree}
                   {edu.fieldOfStudy && !edu.degree.toLowerCase().includes(edu.fieldOfStudy.toLowerCase()) ? ` in ${edu.fieldOfStudy}` : ''}
@@ -138,6 +138,32 @@ export const CreativeProfessional: React.FC<TemplateProps> = ({ resume }) => {
                 </p>
               </div>
             ))}
+          </section>
+        )}
+
+        {certifications.length > 0 && (
+          <section>
+            <h2 className="text-xs font-bold uppercase tracking-wider text-indigo-900 border-b border-indigo-100 pb-1 mb-2">
+              Certifications
+            </h2>
+            <ul className="text-xs text-slate-700 space-y-1">
+              {certifications.map((c) => (
+                <li key={c.id}>
+                  <span className="font-semibold text-slate-900">{c.name}</span>{c.issuingOrganization ? ` — ${c.issuingOrganization}` : ''}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {languages.length > 0 && (
+          <section>
+            <h2 className="text-xs font-bold uppercase tracking-wider text-indigo-900 border-b border-indigo-100 pb-1 mb-2">
+              Languages
+            </h2>
+            <p className="text-xs text-slate-700">
+              {languages.map((l) => `${l.name} (${l.proficiency})`).join(' · ')}
+            </p>
           </section>
         )}
       </div>

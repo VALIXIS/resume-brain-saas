@@ -141,17 +141,17 @@ export const ExecutiveMinimal: React.FC<TemplateProps> = ({ resume }) => {
         </section>
       )}
 
-      {/* Certifications & Languages */}
-      <div className="grid grid-cols-2 gap-4 mb-5">
+      {/* Certifications & Languages (Single-Column ATS Safe) */}
+      <div className="space-y-5 mb-5">
         {certifications.length > 0 && (
           <section>
             <h2 className="text-xs font-sans font-bold uppercase tracking-widest text-slate-900 border-b border-slate-300 pb-1 mb-2">
-              Credentials
+              Certifications
             </h2>
             <ul className="text-xs font-sans text-slate-700 space-y-1">
               {certifications.map((c) => (
                 <li key={c.id}>
-                  <span className="font-medium text-slate-900">{c.name}</span> — {c.issuingOrganization}
+                  <span className="font-medium text-slate-900">{c.name}</span>{c.issuingOrganization ? ` — ${c.issuingOrganization}` : ''}
                 </li>
               ))}
             </ul>

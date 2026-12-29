@@ -116,15 +116,15 @@ export const TechSpecialist: React.FC<TemplateProps> = ({ resume }) => {
         </section>
       )}
 
-      {/* Education & Certs */}
-      <div className="grid grid-cols-2 gap-3 mb-3">
+      {/* Education, Certifications & Languages (Single-Column ATS Safe) */}
+      <div className="space-y-3.5 mb-3">
         {educationList.length > 0 && (
           <section>
             <h2 className="text-[11px] font-bold uppercase tracking-wider text-slate-900 border-b border-slate-900 pb-0.5 mb-1.5">
               Education
             </h2>
             {educationList.map((edu) => (
-              <div key={edu.id} className="text-[11px] space-y-0.5">
+              <div key={edu.id} className="text-[11px] space-y-0.5 mb-1.5">
                 <p className="font-bold text-slate-950">
                   {edu.degree}
                   {edu.fieldOfStudy && !edu.degree.toLowerCase().includes(edu.fieldOfStudy.toLowerCase()) ? ` in ${edu.fieldOfStudy}` : ''}
@@ -149,10 +149,21 @@ export const TechSpecialist: React.FC<TemplateProps> = ({ resume }) => {
             <ul className="text-[11px] text-slate-800 space-y-0.5">
               {certifications.map((c) => (
                 <li key={c.id}>
-                  <span className="font-semibold text-slate-950">{c.name}</span> — {c.issuingOrganization}
+                  <span className="font-semibold text-slate-950">{c.name}</span>{c.issuingOrganization ? ` — ${c.issuingOrganization}` : ''}
                 </li>
               ))}
             </ul>
+          </section>
+        )}
+
+        {languages.length > 0 && (
+          <section>
+            <h2 className="text-[11px] font-bold uppercase tracking-wider text-slate-900 border-b border-slate-900 pb-0.5 mb-1.5">
+              Languages
+            </h2>
+            <p className="text-[11px] text-slate-800">
+              {languages.map((l) => `${l.name} (${l.proficiency})`).join(' · ')}
+            </p>
           </section>
         )}
       </div>

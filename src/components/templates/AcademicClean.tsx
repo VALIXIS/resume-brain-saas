@@ -19,6 +19,9 @@ export const AcademicClean: React.FC<TemplateProps> = ({ resume }) => {
           {personalInfo.email && <span>• {personalInfo.email}</span>}
           {personalInfo.phone && <span>• {personalInfo.phone}</span>}
           {personalInfo.website && <span>• <a href={personalInfo.website} target="_blank" rel="noreferrer" className="underline">{personalInfo.website.replace(/^https?:\/\//, '')}</a></span>}
+          {socialLinks.map((l) => (
+            <span key={l.id}>• <a href={l.url} target="_blank" rel="noreferrer" className="underline">{l.platform}</a></span>
+          ))}
         </div>
       </header>
 
@@ -121,15 +124,15 @@ export const AcademicClean: React.FC<TemplateProps> = ({ resume }) => {
         </section>
       )}
 
-      {/* Honors, Certifications, Languages */}
-      <div className="grid grid-cols-2 gap-4 mb-5">
+      {/* Skills, Certifications & Languages (Single-Column ATS Safe) */}
+      <div className="space-y-5 mb-5">
         {skills.length > 0 && (
           <section>
             <h2 className="text-xs font-sans font-bold uppercase tracking-widest text-slate-900 border-b border-slate-300 pb-1 mb-2">
-              Areas of Expertise
+              Skills & Areas of Expertise
             </h2>
             <p className="text-xs font-sans text-slate-800 leading-relaxed">
-              {skills.map(s => s.name).join('; ')}
+              {skills.map(s => s.name).join(' · ')}
             </p>
           </section>
         )}
@@ -137,15 +140,26 @@ export const AcademicClean: React.FC<TemplateProps> = ({ resume }) => {
         {certifications.length > 0 && (
           <section>
             <h2 className="text-xs font-sans font-bold uppercase tracking-widest text-slate-900 border-b border-slate-300 pb-1 mb-2">
-              Credentials & Fellowships
+              Certifications & Fellowships
             </h2>
             <ul className="text-xs text-slate-700 space-y-1">
               {certifications.map(c => (
                 <li key={c.id}>
-                  <span className="font-semibold">{c.name}</span> ({c.issuingOrganization})
+                  <span className="font-semibold">{c.name}</span>{c.issuingOrganization ? ` (${c.issuingOrganization})` : ''}
                 </li>
               ))}
             </ul>
+          </section>
+        )}
+
+        {languages.length > 0 && (
+          <section>
+            <h2 className="text-xs font-sans font-bold uppercase tracking-widest text-slate-900 border-b border-slate-300 pb-1 mb-2">
+              Languages
+            </h2>
+            <p className="text-xs font-sans text-slate-700">
+              {languages.map(l => `${l.name} (${l.proficiency})`).join(' · ')}
+            </p>
           </section>
         )}
       </div>
