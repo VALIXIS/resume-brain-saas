@@ -6,9 +6,9 @@ import { exportResumeToJson, resetToSampleResume } from '../../core/services/sto
 import {
   logWebUsage,
   onAuthChange,
-  signInWithGoogle,
   signOutUser,
 } from '../../core/services/firebaseService';
+import { AuthModal } from '../auth/AuthModal';
 import { Logo } from '../common/Logo';
 import {
   Download,
@@ -44,6 +44,7 @@ export const Header: React.FC<HeaderProps> = ({
   onUploadFile,
 }) => {
   const [showMenu, setShowMenu] = useState(false);
+  const [isAuthOpen, setIsAuthOpen] = useState(false);
   const [user, setUser] = useState<User | null>(null);
   const jsonInputRef = useRef<HTMLInputElement>(null);
   const scanInputRef = useRef<HTMLInputElement>(null);
@@ -58,14 +59,14 @@ export const Header: React.FC<HeaderProps> = ({
   };
 
   const handleAuthAction = async () => {
-    try {
-      if (user) {
+    if (user) {
+      try {
         await signOutUser();
-      } else {
-        await signInWithGoogle();
+      } catch {
+        // Ignore sign-out error
       }
-    } catch {
-      // Popup closed or blocked
+    } else {
+      setIsAuthOpen(true);
     }
   };
 
@@ -161,6 +162,25 @@ export const Header: React.FC<HeaderProps> = ({
           <span className="hidden sm:inline">Job Match</span>
         </button>
 
+        {/* Account Sign In / Out CTA */}
+        <button
+          onClick={() => void handleAuthAction()}
+          className="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-xs font-medium text-slate-200 border border-slate-800 transition"
+          title={user ? `Signed in as ${user.email}` : 'Sign in with Google or Email'}
+        >
+          {user ? (
+            <>
+              <LogOut className="w-3.5 h-3.5 text-amber-400" />
+              <span>{user.displayName?.split(' ')[0] || user.email?.split('@')[0] || 'Account'}</span>
+            </>
+          ) : (
+            <>
+              <LogIn className="w-3.5 h-3.5 text-indigo-400" />
+              <span>Sign In</span>
+            </>
+          )}
+        </button>
+
         {/* Export PDF Primary CTA */}
         <button
           onClick={handleExportPdf}
@@ -216,7 +236,7 @@ export const Header: React.FC<HeaderProps> = ({
                   </>
                 ) : (
                   <>
-                    <LogIn className="w-4 h-4 text-indigo-400" /> Sign In with Google
+                    <LogIn className="w-4 h-4 text-indigo-400" /> Sign In / Create Account
                   </>
                 )}
               </button>
@@ -246,6 +266,7 @@ export const Header: React.FC<HeaderProps> = ({
           className="hidden"
         />
       </div>
+      <AuthModal isOpen={isAuthOpen} onClose={() => setIsAuthOpen(false)} />
     </header>
   );
 };

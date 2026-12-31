@@ -36,6 +36,8 @@ jobs:
 
       - name: Build Web Application
         run: npm run build
+        env:
+          VITE_FIREBASE_API_KEY: ${{ secrets.VITE_FIREBASE_API_KEY }}
 
       - name: Verify CNAME Domain
         run: |
