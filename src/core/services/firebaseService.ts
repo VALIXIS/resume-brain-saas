@@ -16,7 +16,7 @@ import { Resume } from '../types/resume';
 import { migrateResumeSchema } from './storageService';
 
 const firebaseConfig = {
-  apiKey: (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_FIREBASE_API_KEY ?? '',
+  apiKey: ((import.meta as unknown as { env?: Record<string, string> }).env?.VITE_FIREBASE_API_KEY ?? '').trim(),
   authDomain: 'resume-brain-valixis.firebaseapp.com',
   projectId: 'resume-brain-valixis',
   storageBucket: 'resume-brain-valixis.firebasestorage.app',
