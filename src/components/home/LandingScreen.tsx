@@ -94,7 +94,7 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
         <p className="text-sm sm:text-base text-slate-400 max-w-2xl mx-auto leading-relaxed mb-4">
           Transform your resume into a top-tier candidate profile. 7 recruiter-tested templates, real-time diagnostic scoring, power verb enhancements, and zero API bills.
         </p>
-        <p className="text-xs text-slate-500 max-w-xl mx-auto mb-10">
+        <p className="text-xs text-slate-400 max-w-xl mx-auto mb-10">
           First time testing? Drop any PDF resume, start from a blank canvas, or load our 85+ ATS Executive Sample in one click.
         </p>
 
@@ -119,12 +119,12 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
               <div className="w-12 h-12 rounded-xl bg-gradient-to-tr from-indigo-600 to-cyan-500 flex items-center justify-center text-white mb-4 shadow-lg shadow-indigo-500/30 group-hover:scale-110 transition">
                 <UploadCloud className="w-6 h-6" />
               </div>
-              <h3 className="text-base font-bold text-white mb-1 flex items-center gap-2">
+              <h2 className="text-base font-bold text-white mb-1 flex items-center gap-2">
                 Upload & AI Scan Resume
                 <span className="text-[10px] uppercase font-extrabold px-1.5 py-0.2 rounded bg-cyan-400/10 text-cyan-300 border border-cyan-400/20">
                   Instant
                 </span>
-              </h3>
+              </h2>
               <p className="text-xs text-slate-400 leading-relaxed">
                 Drop your current PDF or text resume. Our engine extracts your history, skills, and formats it instantly for editing.
               </p>
@@ -144,7 +144,7 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
               <div className="w-12 h-12 rounded-xl bg-slate-800 flex items-center justify-center text-indigo-400 mb-4 border border-slate-700 group-hover:scale-110 transition">
                 <FileText className="w-6 h-6" />
               </div>
-              <h3 className="text-base font-bold text-white mb-1">Create from Scratch</h3>
+              <h2 className="text-base font-bold text-white mb-1">Create from Scratch</h2>
               <p className="text-xs text-slate-400 leading-relaxed">
                 Start with a fresh, clean slate. Follow our structured guidance to author each section with optimal density.
               </p>
@@ -164,7 +164,7 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
               <div className="w-12 h-12 rounded-xl bg-slate-800 flex items-center justify-center text-emerald-400 mb-4 border border-slate-700 group-hover:scale-110 transition">
                 <FileCheck className="w-6 h-6" />
               </div>
-              <h3 className="text-base font-bold text-white mb-1">Executive Sample</h3>
+              <h2 className="text-base font-bold text-white mb-1">Executive Sample</h2>
               <p className="text-xs text-slate-400 leading-relaxed">
                 Explore a pre-tuned profile boasting an 85+ ATS score, verified power verbs, and quantified metrics.
               </p>

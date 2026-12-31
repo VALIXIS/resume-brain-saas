@@ -62,7 +62,7 @@ export const Logo: React.FC<LogoProps> = ({
           </span>
         </div>
         {showTagline && size !== 'sm' && (
-          <span className="text-[9.5px] uppercase font-bold tracking-widest text-slate-500 mt-0.5 leading-tight">
+          <span className="text-[9.5px] uppercase font-bold tracking-widest text-slate-400 mt-0.5 leading-tight">
             ATS Radar & Engine
           </span>
         )}
