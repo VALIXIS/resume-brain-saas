@@ -19,20 +19,20 @@ export const TechSpecialist: React.FC<TemplateProps> = ({ resume }) => {
   return (
     <div className="resume-sheet bg-white text-slate-900 font-sans p-6 sm:p-10 shadow-2xl rounded-sm max-w-[210mm] min-h-[297mm] mx-auto text-[12px] leading-snug print:p-0 print:shadow-none print:max-w-none print:w-full">
       {/* Header */}
-      <header className="border-b-2 border-slate-900 pb-2 mb-4">
+      <header className="border-b-2 border-slate-900 resume-accent-border pb-2 mb-4 break-inside-avoid">
         <div className="flex flex-col sm:flex-row sm:justify-between sm:items-baseline">
           <h1 className="text-2xl font-black text-slate-950 uppercase tracking-tight">{personalInfo.fullName || 'Your Name'}</h1>
-          <p className="text-xs font-mono font-bold text-slate-700">{personalInfo.jobTitle || 'Systems Engineer'}</p>
+          <p className="text-xs font-mono font-bold text-slate-700 resume-accent-text">{personalInfo.jobTitle || 'Systems Engineer'}</p>
         </div>
-        <div className="flex flex-wrap items-center gap-x-3 text-[11px] text-slate-600 mt-1">
-          {personalInfo.email && <span>{personalInfo.email}</span>}
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-slate-600 mt-1">
+          {personalInfo.email && <span className="break-all">{personalInfo.email}</span>}
           {personalInfo.phone && <span>| {personalInfo.phone}</span>}
           {personalInfo.location && <span>| {personalInfo.location}</span>}
           {personalInfo.website && (
-            <span>| <a href={personalInfo.website} target="_blank" rel="noreferrer" className="text-blue-700 underline">{personalInfo.website.replace(/^https?:\/\//, '')}</a></span>
+            <span className="break-all">| <a href={personalInfo.website} target="_blank" rel="noreferrer" className="text-blue-700 resume-accent-text underline">{personalInfo.website.replace(/^https?:\/\//, '')}</a></span>
           )}
           {socialLinks.map((l) => (
-            <span key={l.id}>| <a href={l.url} target="_blank" rel="noreferrer" className="text-blue-700 underline">{l.platform}</a></span>
+            <span key={l.id} className="break-all">| <a href={l.url} target="_blank" rel="noreferrer" className="text-blue-700 resume-accent-text underline">{l.platform}</a></span>
           ))}
         </div>
       </header>
@@ -52,9 +52,9 @@ export const TechSpecialist: React.FC<TemplateProps> = ({ resume }) => {
           </h2>
           <div className="space-y-1 text-[11px]">
             {Object.entries(groupedSkills).map(([cat, list]) => (
-              <div key={cat} className="flex">
+              <div key={cat} className="flex gap-2">
                 <span className="font-bold text-slate-900 w-32 shrink-0">{cat}:</span>
-                <span className="text-slate-700 font-mono text-[10.5px]">{list.join(', ')}</span>
+                <span className="text-slate-700 font-mono text-[10.5px] min-w-0 break-words">{list.join(', ')}</span>
               </div>
             ))}
           </div>
@@ -99,7 +99,7 @@ export const TechSpecialist: React.FC<TemplateProps> = ({ resume }) => {
                   <span className="font-bold text-xs text-slate-950">
                     {proj.name} {proj.role && <span className="font-normal text-slate-600">({proj.role})</span>}
                   </span>
-                  {proj.link && <a href={proj.link} target="_blank" rel="noreferrer" className="text-[10.5px] font-mono text-blue-700 underline">Code/Demo ↗</a>}
+                  {proj.link && <a href={proj.link} target="_blank" rel="noreferrer" className="text-[10.5px] font-mono text-blue-700 resume-accent-text underline shrink-0">Code/Demo <span className="resume-decorative-icon">↗</span></a>}
                 </div>
                 {proj.technologies && <p className="text-[10px] font-mono text-slate-600 mb-1">{proj.technologies}</p>}
                 <div className="text-[11.5px] text-slate-800 space-y-0.5">

@@ -1,13 +1,26 @@
 import React, { useEffect, useState } from 'react';
 import { Resume, JobMatchResult } from '../../core/types/resume';
 import { matchJobDescription } from '../../core/engines/jobMatcher';
-import { X, Target, CheckCircle2, AlertCircle, ArrowRight, Sparkles, Plus } from 'lucide-react';
+import { improveWithAI } from '../../core/services/aiService';
+import {
+  X,
+  Target,
+  CheckCircle2,
+  AlertCircle,
+  ArrowRight,
+  Sparkles,
+  Plus,
+  Wand2,
+  Loader2,
+  Check,
+} from 'lucide-react';
 
 interface JobMatcherModalProps {
   isOpen: boolean;
   onClose: () => void;
   resume: Resume;
   onAddKeywords?: (keywords: string[]) => void;
+  onUpdateExperience?: (expIndex: number, newDescription: string) => void;
 }
 
 export const JobMatcherModal: React.FC<JobMatcherModalProps> = ({
@@ -15,10 +28,14 @@ export const JobMatcherModal: React.FC<JobMatcherModalProps> = ({
   onClose,
   resume,
   onAddKeywords,
+  onUpdateExperience,
 }) => {
   const [jobText, setJobText] = useState('');
   const [result, setResult] = useState<JobMatchResult | null>(null);
   const [appliedNotice, setAppliedNotice] = useState<string | null>(null);
+  const [selectedExpIdx, setSelectedExpIdx] = useState(0);
+  const [tailorSuggestion, setTailorSuggestion] = useState('');
+  const [isTailoring, setIsTailoring] = useState(false);
 
   // Re-score dynamically when resume changes (e.g. after 1-tap keyword injection)
   useEffect(() => {
@@ -32,6 +49,7 @@ export const JobMatcherModal: React.FC<JobMatcherModalProps> = ({
   const handleAnalyze = () => {
     if (!jobText.trim()) return;
     setAppliedNotice(null);
+    setTailorSuggestion('');
     const match = matchJobDescription(resume, jobText);
     setResult(match);
   };
@@ -44,6 +62,35 @@ export const JobMatcherModal: React.FC<JobMatcherModalProps> = ({
         ? `Added "${keywords[0]}" to Skills`
         : `Added ${keywords.length} missing keywords to Skills`,
     );
+  };
+
+  const handleTailorBullet = async () => {
+    const exp = resume.experiences[selectedExpIdx];
+    if (!exp || !exp.description.trim() || !result) return;
+    setIsTailoring(true);
+    setTailorSuggestion('');
+    try {
+      const targetTerms = result.missingKeywords.slice(0, 6).join(', ');
+      const res = await improveWithAI({
+        type: 'tailor',
+        text: exp.description,
+        context: `${exp.position} at ${exp.company}. Naturally weave in relevant target job keywords where truthful: ${targetTerms}`,
+      });
+      if (res.success && res.improvedText) {
+        setTailorSuggestion(res.improvedText);
+      }
+    } finally {
+      setIsTailoring(false);
+    }
+  };
+
+  const handleApplyTailoredBullet = () => {
+    if (!onUpdateExperience || !tailorSuggestion.trim()) return;
+    onUpdateExperience(selectedExpIdx, tailorSuggestion.trim());
+    setAppliedNotice(
+      `Applied AI-tailored bullets to Position #${selectedExpIdx + 1}`,
+    );
+    setTailorSuggestion('');
   };
 
   return (
@@ -64,7 +111,7 @@ export const JobMatcherModal: React.FC<JobMatcherModalProps> = ({
           <div>
             <h2 className="text-xl font-bold tracking-tight text-white">Target Job Description Matcher</h2>
             <p className="text-xs text-slate-400">
-              Paste the job posting to identify missing ATS keywords and alignment percentage
+              Compound n-gram matching, 1-tap skill injection, and AI bullet tailoring
             </p>
           </div>
         </div>
@@ -168,6 +215,71 @@ export const JobMatcherModal: React.FC<JobMatcherModalProps> = ({
                     </button>
                   ))}
                 </div>
+              </div>
+            )}
+
+            {/* AI Bullet Tailoring Suggestions */}
+            {resume.experiences.length > 0 && result.missingKeywords.length > 0 && (
+              <div className="p-3.5 rounded-xl bg-indigo-950/20 border border-indigo-500/30 space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5 text-xs font-bold text-indigo-300">
+                    <Wand2 className="w-3.5 h-3.5 text-cyan-400" />
+                    <span>AI Bullet Tailoring Suggestion</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <select
+                      aria-label="Select experience role to tailor"
+                      value={selectedExpIdx}
+                      onChange={(e) => {
+                        setSelectedExpIdx(Number(e.target.value));
+                        setTailorSuggestion('');
+                      }}
+                      className="px-2 py-1 rounded-lg bg-slate-950 border border-slate-800 text-[11px] text-slate-200 focus:outline-none focus:border-indigo-500"
+                    >
+                      {resume.experiences.map((exp, idx) => (
+                        <option key={exp.id} value={idx}>
+                          {exp.position || `Role #${idx + 1}`} @ {exp.company || 'Company'}
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      disabled={isTailoring}
+                      onClick={() => void handleTailorBullet()}
+                      className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-[11px] font-bold text-white flex items-center gap-1.5 transition"
+                    >
+                      {isTailoring ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <Sparkles className="w-3.5 h-3.5" />
+                      )}
+                      <span>Tailor Bullets</span>
+                    </button>
+                  </div>
+                </div>
+
+                {tailorSuggestion && (
+                  <div className="space-y-2 pt-1">
+                    <textarea
+                      value={tailorSuggestion}
+                      onChange={(e) => setTailorSuggestion(e.target.value)}
+                      rows={3}
+                      className="w-full p-2.5 rounded-lg bg-slate-950 border border-slate-800 text-xs text-slate-100 focus:outline-none focus:border-indigo-500"
+                    />
+                    {onUpdateExperience && (
+                      <div className="flex justify-end">
+                        <button
+                          type="button"
+                          onClick={handleApplyTailoredBullet}
+                          className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-[11px] font-bold text-white flex items-center gap-1 transition"
+                        >
+                          <Check className="w-3.5 h-3.5" />
+                          <span>Apply to Role</span>
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             )}
 

@@ -1,5 +1,11 @@
 import { CURRENT_RESUME_SCHEMA_VERSION, Resume, Experience, Education, Project, Skill, CustomSection, SocialLink } from '../types/resume';
-import { enhanceBulletPoint, generateSummaryDraft } from '../engines/heuristicAi';
+import {
+  CoverLetterMode,
+  CoverLetterTone,
+  enhanceBulletPoint,
+  generateCoverLetterDraft,
+  generateSummaryDraft,
+} from '../engines/heuristicAi';
 import { parseResumeText } from '../engines/resumeParserEngine';
 import { logWebUsage } from './firebaseService';
 
@@ -198,6 +204,72 @@ export async function improveWithAI(req: AIImprovementRequest): Promise<AIImprov
     provider: 'heuristic',
     message: 'Enhanced with recruiter power verbs and quantified impact structure.',
   };
+}
+
+export interface CoverLetterAIResult {
+  text: string;
+  source: 'gateway' | 'heuristic-engine';
+  provider: string;
+}
+
+/**
+ * Generates a tailored Cover Letter or LinkedIn DM via AI proxy with offline heuristic fallback,
+ * and records `web_cover_letter` telemetry to `usage_logs`.
+ */
+export async function generateCoverLetterWithAI(
+  resume: Resume,
+  options: {
+    tone: CoverLetterTone;
+    mode: CoverLetterMode;
+    companyName?: string;
+    targetRole?: string;
+  },
+): Promise<CoverLetterAIResult> {
+  const role = options.targetRole?.trim() || resume.personalInfo.jobTitle || 'Software Engineer';
+  const company = options.companyName?.trim() || 'your team';
+  const skills = resume.skills.slice(0, 8).map((s) => s.name).join(', ');
+  const expSummary = resume.experiences
+    .slice(0, 2)
+    .map((e) => `${e.position} at ${e.company}: ${e.description.split('\n')[0] || ''}`)
+    .join(' | ');
+
+  const prompt =
+    options.mode === 'linkedin_dm'
+      ? `Write a concise, authentic LinkedIn outreach message (max 90 words, ${options.tone} tone) from ${resume.personalInfo.fullName || 'Candidate'} applying for ${role} at ${company}. Key skills: ${skills}. Highlights: ${expSummary}. Return ONLY the message text.`
+      : `Write a polished, ATS-friendly cover letter (3 concise paragraphs, ${options.tone} tone) from ${resume.personalInfo.fullName || 'Candidate'} (${resume.personalInfo.email || ''}) for the ${role} position at ${company}. Summary: ${resume.summary.summaryText}. Key skills: ${skills}. Experience: ${expSummary}. Return ONLY the letter body.`;
+
+  if (typeof navigator !== 'undefined' && navigator.onLine && PRIMARY_AI_URL && !PRIMARY_AI_URL.includes('placeholder')) {
+    try {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 9000);
+      const res = await fetch(PRIMARY_AI_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          prompt,
+          taskType: options.mode === 'linkedin_dm' ? 'linkedin_dm' : 'cover_letter',
+        }),
+        signal: controller.signal,
+      });
+      clearTimeout(timeoutId);
+
+      if (res.ok) {
+        const data = await res.json();
+        const text = typeof data.outputText === 'string' ? data.outputText.trim() : '';
+        if (text) {
+          const provider = String(data.provider || 'supabase-ai-proxy');
+          void logWebUsage('web_cover_letter', { tone: options.tone, mode: options.mode }, provider);
+          return { text, source: 'gateway', provider };
+        }
+      }
+    } catch {
+      // Fall through to on-device heuristic generator
+    }
+  }
+
+  const fallbackText = generateCoverLetterDraft(resume, options);
+  void logWebUsage('web_cover_letter', { tone: options.tone, mode: options.mode }, 'heuristic');
+  return { text: fallbackText, source: 'heuristic-engine', provider: 'heuristic' };
 }
 
 /**

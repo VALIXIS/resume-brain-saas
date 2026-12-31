@@ -11,19 +11,19 @@ export const CreativeProfessional: React.FC<TemplateProps> = ({ resume }) => {
   return (
     <div className="resume-sheet bg-white text-slate-900 font-sans p-8 sm:p-12 shadow-2xl rounded-sm max-w-[210mm] min-h-[297mm] mx-auto text-[13px] leading-relaxed print:p-0 print:shadow-none print:max-w-none print:w-full">
       {/* Header Banner */}
-      <header className="bg-gradient-to-r from-slate-900 to-indigo-950 text-white p-6 rounded-md mb-6 print:bg-none print:text-slate-900 print:p-0 print:border-b-2 print:border-slate-900">
+      <header className="bg-gradient-to-r from-slate-900 to-indigo-950 text-white p-6 rounded-md mb-6 break-inside-avoid print:bg-none print:text-slate-900 print:p-0 print:pb-3 print:rounded-none print:border-b-2 print:border-slate-900 resume-accent-border">
         <h1 className="text-3xl font-extrabold tracking-tight mb-1">{personalInfo.fullName || 'Your Name'}</h1>
-        <p className="text-sm font-medium text-indigo-300 tracking-wide mb-3 print:text-indigo-800">{personalInfo.jobTitle || 'Creative Lead & Strategist'}</p>
+        <p className="text-sm font-medium text-indigo-300 tracking-wide mb-3 print:text-indigo-800 resume-accent-text">{personalInfo.jobTitle || 'Creative Lead & Strategist'}</p>
         
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-300 print:text-slate-700">
-          {personalInfo.email && <span>{personalInfo.email}</span>}
+          {personalInfo.email && <span className="break-all">{personalInfo.email}</span>}
           {personalInfo.phone && <span>• {personalInfo.phone}</span>}
           {personalInfo.location && <span>• {personalInfo.location}</span>}
           {personalInfo.website && (
-            <span>• <a href={personalInfo.website} target="_blank" rel="noreferrer" className="text-indigo-200 print:text-indigo-700 underline">{personalInfo.website.replace(/^https?:\/\//, '')}</a></span>
+            <span className="break-all">• <a href={personalInfo.website} target="_blank" rel="noreferrer" className="text-indigo-200 print:text-indigo-700 underline">{personalInfo.website.replace(/^https?:\/\//, '')}</a></span>
           )}
           {socialLinks.map((l) => (
-            <span key={l.id}>• <a href={l.url} target="_blank" rel="noreferrer" className="text-indigo-200 print:text-indigo-700 underline">{l.platform}</a></span>
+            <span key={l.id} className="break-all">• <a href={l.url} target="_blank" rel="noreferrer" className="text-indigo-200 print:text-indigo-700 underline">{l.platform}</a></span>
           ))}
         </div>
       </header>
@@ -84,7 +84,7 @@ export const CreativeProfessional: React.FC<TemplateProps> = ({ resume }) => {
                   <h3 className="font-bold text-slate-900 text-xs">
                     {proj.name} {proj.role && <span className="font-normal text-slate-500">— {proj.role}</span>}
                   </h3>
-                  {proj.link && <a href={proj.link} target="_blank" rel="noreferrer" className="text-xs text-indigo-600 underline">View ↗</a>}
+                  {proj.link && <a href={proj.link} target="_blank" rel="noreferrer" className="text-xs text-indigo-600 resume-accent-text underline shrink-0">View <span className="resume-decorative-icon">↗</span></a>}
                 </div>
                 {proj.technologies && <p className="text-[11px] text-indigo-700 font-medium mb-1">Tools: {proj.technologies}</p>}
                 <div className="text-slate-700 text-xs space-y-1">

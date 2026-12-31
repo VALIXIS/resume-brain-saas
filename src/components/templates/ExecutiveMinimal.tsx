@@ -11,19 +11,19 @@ export const ExecutiveMinimal: React.FC<TemplateProps> = ({ resume }) => {
   return (
     <div className="resume-sheet bg-white text-slate-900 font-serif p-8 sm:p-12 shadow-2xl rounded-sm max-w-[210mm] min-h-[297mm] mx-auto text-[13px] leading-relaxed print:p-0 print:shadow-none print:max-w-none print:w-full">
       {/* Header */}
-      <header className="text-center border-b border-slate-900 pb-4 mb-6">
+      <header className="text-center border-b border-slate-900 resume-accent-border pb-4 mb-6 break-inside-avoid">
         <h1 className="text-3xl font-bold tracking-normal uppercase text-slate-950 mb-1">{personalInfo.fullName || 'Your Name'}</h1>
-        <p className="text-sm font-sans tracking-widest uppercase text-slate-600 mb-3">{personalInfo.jobTitle || 'Executive Title'}</p>
+        <p className="text-sm font-sans tracking-widest uppercase text-slate-600 resume-accent-text mb-3">{personalInfo.jobTitle || 'Executive Title'}</p>
         
-        <div className="flex flex-wrap justify-center items-center gap-x-4 text-xs font-sans text-slate-600">
+        <div className="flex flex-wrap justify-center items-center gap-x-4 gap-y-1 text-xs font-sans text-slate-600">
           {personalInfo.location && <span>{personalInfo.location}</span>}
           {personalInfo.phone && <span>• {personalInfo.phone}</span>}
-          {personalInfo.email && <span>• {personalInfo.email}</span>}
+          {personalInfo.email && <span className="break-all">• {personalInfo.email}</span>}
           {personalInfo.website && (
-            <span>• <a href={personalInfo.website} target="_blank" rel="noreferrer" className="text-slate-900 underline">{personalInfo.website.replace(/^https?:\/\//, '')}</a></span>
+            <span className="break-all">• <a href={personalInfo.website} target="_blank" rel="noreferrer" className="text-slate-900 resume-accent-text underline">{personalInfo.website.replace(/^https?:\/\//, '')}</a></span>
           )}
           {socialLinks.map((link) => (
-            <span key={link.id}>• <a href={link.url} target="_blank" rel="noreferrer" className="text-slate-900 underline">{link.platform}</a></span>
+            <span key={link.id} className="break-all">• <a href={link.url} target="_blank" rel="noreferrer" className="text-slate-900 resume-accent-text underline">{link.platform}</a></span>
           ))}
         </div>
       </header>
@@ -124,7 +124,7 @@ export const ExecutiveMinimal: React.FC<TemplateProps> = ({ resume }) => {
               <div key={proj.id} className="break-inside-avoid">
                 <div className="flex justify-between items-baseline mb-0.5">
                   <h3 className="font-bold text-slate-950 text-xs">{proj.name} {proj.role && <span className="font-normal italic">({proj.role})</span>}</h3>
-                  {proj.link && <a href={proj.link} target="_blank" rel="noreferrer" className="text-xs font-sans text-slate-600 underline">Link ↗</a>}
+                  {proj.link && <a href={proj.link} target="_blank" rel="noreferrer" className="text-xs font-sans text-slate-600 resume-accent-text underline shrink-0">Link <span className="resume-decorative-icon">↗</span></a>}
                 </div>
                 {proj.technologies && <p className="text-[11px] font-sans text-slate-600 mb-1">{proj.technologies}</p>}
                 <div className="text-xs font-serif text-slate-800 space-y-1">

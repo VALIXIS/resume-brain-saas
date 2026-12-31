@@ -332,7 +332,12 @@ export function App() {
         onStartSample={handleStartSample}
         onStartRolePreset={handleStartRolePreset}
         onUploadFile={handleUploadResumeFile}
-        onOpenWorkspace={() => setCurrentScreen('workspace')}
+        onOpenWorkspace={(templateId) => {
+          if (templateId) {
+            updateResumeWithTimestamp((prev) => ({ ...prev, templateId }));
+          }
+          setCurrentScreen('workspace');
+        }}
       />
     );
   }
@@ -475,6 +480,14 @@ export function App() {
               });
             if (newSkills.length === 0) return prev;
             return { ...prev, skills: [...prev.skills, ...newSkills] };
+          });
+        }}
+        onUpdateExperience={(expIndex, newDescription) => {
+          updateResumeWithTimestamp((prev) => {
+            const nextExp = [...prev.experiences];
+            if (!nextExp[expIndex]) return prev;
+            nextExp[expIndex] = { ...nextExp[expIndex], description: newDescription };
+            return { ...prev, experiences: nextExp };
           });
         }}
       />

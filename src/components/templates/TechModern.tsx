@@ -11,19 +11,19 @@ export const TechModern: React.FC<TemplateProps> = ({ resume }) => {
   return (
     <div className="resume-sheet bg-white text-slate-900 font-sans p-8 sm:p-12 shadow-2xl rounded-sm max-w-[210mm] min-h-[297mm] mx-auto text-[13px] leading-relaxed print:p-0 print:shadow-none print:max-w-none print:w-full">
       {/* Header */}
-      <header className="border-l-4 border-emerald-500 pl-4 mb-6">
+      <header className="border-l-4 border-emerald-500 resume-accent-border pl-4 mb-6 break-inside-avoid">
         <h1 className="text-3xl font-black text-slate-900 tracking-tight">{personalInfo.fullName || 'Your Name'}</h1>
-        <p className="text-sm font-mono font-semibold text-emerald-600 mb-2">{personalInfo.jobTitle || 'Software Engineer'}</p>
+        <p className="text-sm font-mono font-semibold text-emerald-600 resume-accent-text mb-2">{personalInfo.jobTitle || 'Software Engineer'}</p>
         
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600">
-          {personalInfo.email && <span>{personalInfo.email}</span>}
+          {personalInfo.email && <span className="break-all">{personalInfo.email}</span>}
           {personalInfo.phone && <span>• {personalInfo.phone}</span>}
           {personalInfo.location && <span>• {personalInfo.location}</span>}
           {personalInfo.website && (
-            <span>• <a href={personalInfo.website} target="_blank" rel="noreferrer" className="text-emerald-600 hover:underline">{personalInfo.website.replace(/^https?:\/\//, '')}</a></span>
+            <span className="break-all">• <a href={personalInfo.website} target="_blank" rel="noreferrer" className="text-emerald-600 resume-accent-text hover:underline">{personalInfo.website.replace(/^https?:\/\//, '')}</a></span>
           )}
           {socialLinks.map((link) => (
-            <span key={link.id}>• <a href={link.url} target="_blank" rel="noreferrer" className="text-emerald-600 hover:underline">{link.platform}: {link.url.replace(/^https?:\/\/(www\.)?/, '')}</a></span>
+            <span key={link.id} className="break-all">• <a href={link.url} target="_blank" rel="noreferrer" className="text-emerald-600 resume-accent-text hover:underline">{link.platform}: {link.url.replace(/^https?:\/\/(www\.)?/, '')}</a></span>
           ))}
         </div>
       </header>
@@ -103,8 +103,8 @@ export const TechModern: React.FC<TemplateProps> = ({ resume }) => {
                     {proj.name} {proj.role && <span className="text-slate-500 font-normal">({proj.role})</span>}
                   </h3>
                   {proj.link && (
-                    <a href={proj.link} target="_blank" rel="noreferrer" className="text-xs font-mono text-emerald-600 hover:underline">
-                      GitHub/Demo ↗
+                    <a href={proj.link} target="_blank" rel="noreferrer" className="text-xs font-mono text-emerald-600 resume-accent-text hover:underline shrink-0">
+                      GitHub/Demo <span className="resume-decorative-icon">↗</span>
                     </a>
                   )}
                 </div>

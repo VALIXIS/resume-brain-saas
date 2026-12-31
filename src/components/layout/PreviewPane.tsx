@@ -9,15 +9,62 @@ interface PreviewPaneProps {
 }
 
 const A4_HEIGHT_PX = 1123; // 297mm at 96dpi
+const PDF_CONFIG_KEY = 'resumebrain_pdf_export_config_v1';
+
+interface WebPdfConfig {
+  margin: 'compact' | 'standard' | 'spacious';
+  fontScale: '92%' | '100%' | '106%';
+  accentId: string;
+  hideIcons: boolean;
+  showPageGuide: boolean;
+}
+
+const ACCENT_PALETTES = [
+  { id: 'default', label: 'Default', hex: '' },
+  { id: 'navy', label: 'Navy', hex: '#1e3a8a' },
+  { id: 'charcoal', label: 'Charcoal', hex: '#1e293b' },
+  { id: 'burgundy', label: 'Burgundy', hex: '#701a28' },
+  { id: 'emerald', label: 'Emerald', hex: '#064e3b' },
+  { id: 'teal', label: 'Teal', hex: '#115e59' },
+  { id: 'indigo', label: 'Indigo', hex: '#312e81' },
+  { id: 'mono', label: 'Black', hex: '#111827' },
+] as const;
+
+const DEFAULT_PDF_CONFIG: WebPdfConfig = {
+  margin: 'standard',
+  fontScale: '100%',
+  accentId: 'default',
+  hideIcons: false,
+  showPageGuide: true,
+};
+
+function loadPdfConfig(): WebPdfConfig {
+  try {
+    const raw = localStorage.getItem(PDF_CONFIG_KEY);
+    if (raw) {
+      return { ...DEFAULT_PDF_CONFIG, ...JSON.parse(raw) };
+    }
+  } catch {
+    // Ignore
+  }
+  return DEFAULT_PDF_CONFIG;
+}
 
 export const PreviewPane: React.FC<PreviewPaneProps> = ({ resume, onSelectTemplate }) => {
   const [zoom, setZoom] = useState(90);
   const [showTemplatePicker, setShowTemplatePicker] = useState(false);
   const [showPdfOptions, setShowPdfOptions] = useState(false);
-  const [pdfDensity, setPdfDensity] = useState<'compact' | 'standard' | 'spacious'>('standard');
-  const [showPageGuide, setShowPageGuide] = useState(true);
+  const [pdfConfig, setPdfConfig] = useState<WebPdfConfig>(loadPdfConfig);
   const [estimatedPages, setEstimatedPages] = useState(1);
   const sheetContainerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(PDF_CONFIG_KEY, JSON.stringify(pdfConfig));
+    } catch {
+      // Ignore storage failures
+    }
+  }, [pdfConfig]);
 
   useEffect(() => {
     const el = sheetContainerRef.current;
@@ -31,13 +78,20 @@ export const PreviewPane: React.FC<PreviewPaneProps> = ({ resume, onSelectTempla
     const observer = new ResizeObserver(updatePages);
     observer.observe(el);
     return () => observer.disconnect();
-  }, [resume, pdfDensity]);
+  }, [resume, pdfConfig]);
 
-  const densityStyles: Record<'compact' | 'standard' | 'spacious', React.CSSProperties> = {
-    compact: { '--resume-print-padding': '11mm', '--resume-font-scale': '94%' } as React.CSSProperties,
-    standard: { '--resume-print-padding': '16mm', '--resume-font-scale': '100%' } as React.CSSProperties,
-    spacious: { '--resume-print-padding': '20mm', '--resume-font-scale': '104%' } as React.CSSProperties,
+  const marginPaddingMap: Record<WebPdfConfig['margin'], string> = {
+    compact: '11mm',
+    standard: '16mm',
+    spacious: '20mm',
   };
+
+  const selectedAccent = ACCENT_PALETTES.find((p) => p.id === pdfConfig.accentId);
+  const customCssVars: React.CSSProperties = {
+    '--resume-print-padding': marginPaddingMap[pdfConfig.margin],
+    '--resume-font-scale': pdfConfig.fontScale,
+    ...(selectedAccent?.hex ? { '--resume-accent': selectedAccent.hex } : {}),
+  } as React.CSSProperties;
 
   const handleZoomIn = () => setZoom((prev) => Math.min(130, prev + 10));
   const handleZoomOut = () => setZoom((prev) => Math.max(60, prev - 10));
@@ -52,11 +106,16 @@ export const PreviewPane: React.FC<PreviewPaneProps> = ({ resume, onSelectTempla
         {/* Template Selector Trigger */}
         <div className="relative">
           <button
-            onClick={() => setShowTemplatePicker(!showTemplatePicker)}
+            onClick={() => {
+              setShowTemplatePicker(!showTemplatePicker);
+              setShowPdfOptions(false);
+            }}
             className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-100 transition border border-slate-700"
           >
             <Palette className="w-3.5 h-3.5 text-indigo-400" />
-            <span>Template: <strong className="text-white">{activeTemplate.name}</strong></span>
+            <span>
+              Template: <strong className="text-white">{activeTemplate.name}</strong>
+            </span>
           </button>
 
           {/* Template Dropdown */}
@@ -82,7 +141,11 @@ export const PreviewPane: React.FC<PreviewPaneProps> = ({ resume, onSelectTempla
                       {tmpl.category}
                     </span>
                   </div>
-                  <span className={`text-[10px] leading-tight ${resume.templateId === tmpl.id ? 'text-indigo-100' : 'text-slate-500'}`}>
+                  <span
+                    className={`text-[10px] leading-tight ${
+                      resume.templateId === tmpl.id ? 'text-indigo-100' : 'text-slate-500'
+                    }`}
+                  >
                     {tmpl.tagline}
                   </span>
                 </button>
@@ -105,7 +168,7 @@ export const PreviewPane: React.FC<PreviewPaneProps> = ({ resume, onSelectTempla
             {estimatedPages === 1 ? 'Fits 1 Page' : `${estimatedPages} Pages (A4)`}
           </span>
 
-          {/* PDF Customization Trigger */}
+          {/* PDF Export Customization Popover (Day 17) */}
           <div className="relative">
             <button
               type="button"
@@ -121,66 +184,139 @@ export const PreviewPane: React.FC<PreviewPaneProps> = ({ resume, onSelectTempla
             </button>
 
             {showPdfOptions && (
-              <div className="absolute top-full right-0 mt-2 w-60 p-3 bg-slate-900 border border-slate-800 rounded-xl shadow-2xl z-30 space-y-3 animate-in fade-in">
+              <div className="absolute top-full right-0 mt-2 w-72 p-3.5 bg-slate-900 border border-slate-800 rounded-xl shadow-2xl z-30 space-y-3.5 animate-in fade-in">
+                {/* Accent Color Palette */}
+                <div>
+                  <p className="text-[10px] uppercase font-bold text-slate-400 mb-2">
+                    Accent Color Palette
+                  </p>
+                  <div className="grid grid-cols-4 gap-1.5">
+                    {ACCENT_PALETTES.map((pal) => {
+                      const active = pdfConfig.accentId === pal.id;
+                      return (
+                        <button
+                          key={pal.id}
+                          type="button"
+                          onClick={() => setPdfConfig((prev) => ({ ...prev, accentId: pal.id }))}
+                          className={`py-1.5 px-1.5 rounded-lg text-[10px] font-semibold border flex items-center justify-center gap-1 transition ${
+                            active
+                              ? 'border-indigo-400 bg-indigo-500/20 text-white'
+                              : 'border-slate-800 bg-slate-950 text-slate-300 hover:border-slate-700'
+                          }`}
+                        >
+                          <span
+                            className="w-2.5 h-2.5 rounded-full border border-white/20 shrink-0"
+                            style={{ backgroundColor: pal.hex || '#6366f1' }}
+                          />
+                          <span className="truncate">{pal.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Font Scale */}
                 <div>
                   <p className="text-[10px] uppercase font-bold text-slate-400 mb-1.5">
-                    Print Margin & Density
+                    Font Scale
                   </p>
                   <div className="grid grid-cols-3 gap-1">
-                    {(['compact', 'standard', 'spacious'] as const).map((d) => (
+                    {(['92%', '100%', '106%'] as const).map((scale) => (
                       <button
-                        key={d}
+                        key={scale}
                         type="button"
-                        onClick={() => setPdfDensity(d)}
-                        className={`py-1.5 rounded-lg text-[11px] font-semibold capitalize transition ${
-                          pdfDensity === d
+                        onClick={() => setPdfConfig((prev) => ({ ...prev, fontScale: scale }))}
+                        className={`py-1.5 rounded-lg text-[11px] font-semibold transition ${
+                          pdfConfig.fontScale === scale
                             ? 'bg-indigo-600 text-white'
                             : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
                         }`}
                       >
-                        {d}
+                        {scale === '92%' ? 'Small' : scale === '100%' ? 'Normal' : 'Large'}
                       </button>
                     ))}
                   </div>
                 </div>
 
-                <label className="flex items-center justify-between text-xs text-slate-300 cursor-pointer pt-1 border-t border-slate-800">
-                  <span>Show A4 Page-1 Guide</span>
-                  <input
-                    type="checkbox"
-                    checked={showPageGuide}
-                    onChange={(e) => setShowPageGuide(e.target.checked)}
-                    className="rounded bg-slate-800 border-slate-700 text-indigo-600 focus:ring-0"
-                  />
-                </label>
+                {/* Page Margins */}
+                <div>
+                  <p className="text-[10px] uppercase font-bold text-slate-400 mb-1.5">
+                    Page Margins
+                  </p>
+                  <div className="grid grid-cols-3 gap-1">
+                    {(['compact', 'standard', 'spacious'] as const).map((m) => (
+                      <button
+                        key={m}
+                        type="button"
+                        onClick={() => setPdfConfig((prev) => ({ ...prev, margin: m }))}
+                        className={`py-1.5 rounded-lg text-[11px] font-semibold capitalize transition ${
+                          pdfConfig.margin === m
+                            ? 'bg-indigo-600 text-white'
+                            : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                        }`}
+                      >
+                        {m}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Toggles */}
+                <div className="space-y-2 pt-2 border-t border-slate-800">
+                  <label className="flex items-center justify-between text-xs text-slate-300 cursor-pointer">
+                    <span>Hide Decorative Link Icons</span>
+                    <input
+                      type="checkbox"
+                      checked={pdfConfig.hideIcons}
+                      onChange={(e) =>
+                        setPdfConfig((prev) => ({ ...prev, hideIcons: e.target.checked }))
+                      }
+                      className="rounded bg-slate-800 border-slate-700 text-indigo-600 focus:ring-0"
+                    />
+                  </label>
+                  <label className="flex items-center justify-between text-xs text-slate-300 cursor-pointer">
+                    <span>Show A4 Page-1 Guide</span>
+                    <input
+                      type="checkbox"
+                      checked={pdfConfig.showPageGuide}
+                      onChange={(e) =>
+                        setPdfConfig((prev) => ({ ...prev, showPageGuide: e.target.checked }))
+                      }
+                      className="rounded bg-slate-800 border-slate-700 text-indigo-600 focus:ring-0"
+                    />
+                  </label>
+                </div>
               </div>
             )}
           </div>
 
           {/* Zoom Controls */}
           <div className="flex items-center gap-1 bg-slate-800/80 rounded-lg p-0.5 border border-slate-700 text-slate-300">
-          <button
-            onClick={handleZoomOut}
-            className="p-1 hover:text-white rounded hover:bg-slate-700 transition"
-            title="Zoom Out"
-          >
-            <ZoomOut className="w-3.5 h-3.5" />
-          </button>
-          <span className="text-[11px] font-mono px-2">{zoom}%</span>
-          <button
-            onClick={handleZoomIn}
-            className="p-1 hover:text-white rounded hover:bg-slate-700 transition"
-            title="Zoom In"
-          >
-            <ZoomIn className="w-3.5 h-3.5" />
-          </button>
-          <button
-            onClick={handleZoomReset}
-            className="p-1 hover:text-white rounded hover:bg-slate-700 transition text-[10px]"
-            title="Reset Zoom"
-          >
-            <RotateCcw className="w-3 h-3" />
-          </button>
+            <button
+              onClick={handleZoomOut}
+              className="p-1 hover:text-white rounded hover:bg-slate-700 transition"
+              title="Zoom Out"
+              aria-label="Zoom out preview"
+            >
+              <ZoomOut className="w-3.5 h-3.5" />
+            </button>
+            <span className="text-[11px] font-mono px-2">{zoom}%</span>
+            <button
+              onClick={handleZoomIn}
+              className="p-1 hover:text-white rounded hover:bg-slate-700 transition"
+              title="Zoom In"
+              aria-label="Zoom in preview"
+            >
+              <ZoomIn className="w-3.5 h-3.5" />
+            </button>
+            <button
+              onClick={handleZoomReset}
+              className="p-1 hover:text-white rounded hover:bg-slate-700 transition text-[10px]"
+              title="Reset Zoom"
+              aria-label="Reset zoom"
+            >
+              <RotateCcw className="w-3 h-3" />
+            </button>
           </div>
         </div>
       </div>
@@ -189,14 +325,16 @@ export const PreviewPane: React.FC<PreviewPaneProps> = ({ resume, onSelectTempla
       <div className="flex-1 overflow-auto p-4 sm:p-8 flex justify-center items-start print:p-0 print:m-0 print:overflow-visible">
         <div
           ref={sheetContainerRef}
+          data-custom-accent={selectedAccent?.hex ? 'true' : 'false'}
+          data-hide-icons={pdfConfig.hideIcons ? 'true' : 'false'}
           className="relative transition-transform origin-top print:transform-none"
           style={{
             transform: `scale(${zoom / 100})`,
-            ...densityStyles[pdfDensity],
+            ...customCssVars,
           }}
         >
           <TemplateRenderer resume={resume} />
-          {showPageGuide && estimatedPages > 1 && (
+          {pdfConfig.showPageGuide && estimatedPages > 1 && (
             <div
               className="pointer-events-none absolute left-0 right-0 border-t-2 border-dashed border-amber-400/70 flex justify-end print:hidden"
               style={{ top: `${A4_HEIGHT_PX}px` }}

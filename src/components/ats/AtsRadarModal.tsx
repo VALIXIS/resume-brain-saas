@@ -203,29 +203,116 @@ export const AtsRadarModal: React.FC<AtsRadarModalProps> = ({
           </div>
         )}
 
-        {/* 4 Dimension Bars */}
+        {/* 4 Dimension Radar + Bars */}
         <div className="mb-6 space-y-3">
           <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-            Core Evaluation Dimensions
+            4-Dimension Radar Breakdown
           </h3>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {Object.entries(dimensions).map(([key, dim]) => (
-              <div key={key} className="p-3.5 rounded-xl bg-slate-950/60 border border-slate-800">
-                <div className="flex justify-between items-center mb-1.5">
-                  <span className="text-xs font-semibold text-slate-200">{dim.label}</span>
-                  <span className="text-xs font-mono font-bold text-indigo-400">{dim.score}/100</span>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 items-center">
+            {/* 4-Axis SVG Radar Chart */}
+            <div className="p-3.5 rounded-xl bg-slate-950/60 border border-slate-800 flex flex-col items-center justify-center">
+              {(() => {
+                const axes = [
+                  { label: 'Impact', score: dimensions.impactVerbs.score, angle: -Math.PI / 2 },
+                  { label: 'Format', score: dimensions.formatting.score, angle: 0 },
+                  { label: 'Keywords', score: dimensions.keywordDensity.score, angle: Math.PI / 2 },
+                  { label: 'Contact', score: dimensions.contactCompleteness.score, angle: Math.PI },
+                ];
+                const cx = 80;
+                const cy = 80;
+                const maxR = 52;
+                const polygonFor = (factor: number) =>
+                  axes
+                    .map((a) => {
+                      const r = maxR * factor * (a.score / 100);
+                      return `${(cx + r * Math.cos(a.angle)).toFixed(1)},${(cy + r * Math.sin(a.angle)).toFixed(1)}`;
+                    })
+                    .join(' ');
+                const ringFor = (pct: number) =>
+                  axes
+                    .map((a) => {
+                      const r = maxR * pct;
+                      return `${(cx + r * Math.cos(a.angle)).toFixed(1)},${(cy + r * Math.sin(a.angle)).toFixed(1)}`;
+                    })
+                    .join(' ');
+                return (
+                  <svg viewBox="0 0 160 160" className="w-40 h-40" role="img" aria-label="4-dimension ATS radar polygon">
+                    {[0.25, 0.5, 0.75, 1].map((pct) => (
+                      <polygon
+                        key={pct}
+                        points={ringFor(pct)}
+                        fill="none"
+                        stroke="#334155"
+                        strokeWidth="1"
+                      />
+                    ))}
+                    {axes.map((a) => (
+                      <line
+                        key={a.label}
+                        x1={cx}
+                        y1={cy}
+                        x2={(cx + maxR * Math.cos(a.angle)).toFixed(1)}
+                        y2={(cy + maxR * Math.sin(a.angle)).toFixed(1)}
+                        stroke="#334155"
+                        strokeWidth="1"
+                      />
+                    ))}
+                    <polygon
+                      points={polygonFor(1)}
+                      fill="rgba(99, 102, 241, 0.30)"
+                      stroke="#818cf8"
+                      strokeWidth="2"
+                    />
+                    {axes.map((a) => {
+                      const r = maxR * (a.score / 100);
+                      const lx = cx + (maxR + 14) * Math.cos(a.angle);
+                      const ly = cy + (maxR + 14) * Math.sin(a.angle);
+                      return (
+                        <g key={a.label}>
+                          <circle
+                            cx={(cx + r * Math.cos(a.angle)).toFixed(1)}
+                            cy={(cy + r * Math.sin(a.angle)).toFixed(1)}
+                            r="3"
+                            fill="#22d3ee"
+                          />
+                          <text
+                            x={lx.toFixed(1)}
+                            y={(ly + 3).toFixed(1)}
+                            textAnchor="middle"
+                            fill="#94a3b8"
+                            fontSize="8.5"
+                            fontWeight="600"
+                          >
+                            {a.label}
+                          </text>
+                        </g>
+                      );
+                    })}
+                  </svg>
+                );
+              })()}
+            </div>
+
+            {/* 4 Dimension Bars */}
+            <div className="md:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {Object.entries(dimensions).map(([key, dim]) => (
+                <div key={key} className="p-3.5 rounded-xl bg-slate-950/60 border border-slate-800">
+                  <div className="flex justify-between items-center mb-1.5">
+                    <span className="text-xs font-semibold text-slate-200">{dim.label}</span>
+                    <span className="text-xs font-mono font-bold text-indigo-400">{dim.score}/100</span>
+                  </div>
+                  <div className="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden mb-2">
+                    <div
+                      className={`h-full rounded-full transition-all duration-500 ${
+                        dim.score >= 80 ? 'bg-emerald-500' : dim.score >= 65 ? 'bg-indigo-500' : 'bg-amber-500'
+                      }`}
+                      style={{ width: `${dim.score}%` }}
+                    />
+                  </div>
+                  <p className="text-[11px] text-slate-400">{dim.details}</p>
                 </div>
-                <div className="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden mb-2">
-                  <div
-                    className={`h-full rounded-full transition-all duration-500 ${
-                      dim.score >= 80 ? 'bg-emerald-500' : dim.score >= 65 ? 'bg-indigo-500' : 'bg-amber-500'
-                    }`}
-                    style={{ width: `${dim.score}%` }}
-                  />
-                </div>
-                <p className="text-[11px] text-slate-400">{dim.details}</p>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
         </div>
 

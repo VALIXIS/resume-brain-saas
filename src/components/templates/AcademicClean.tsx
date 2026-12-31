@@ -11,16 +11,16 @@ export const AcademicClean: React.FC<TemplateProps> = ({ resume }) => {
   return (
     <div className="resume-sheet bg-white text-slate-900 font-serif p-8 sm:p-12 shadow-2xl rounded-sm max-w-[210mm] min-h-[297mm] mx-auto text-[13px] leading-relaxed print:p-0 print:shadow-none print:max-w-none print:w-full">
       {/* Header */}
-      <header className="text-center mb-6 pb-2 border-b-2 border-slate-800">
+      <header className="text-center mb-6 pb-2 border-b-2 border-slate-800 resume-accent-border break-inside-avoid">
         <h1 className="text-3xl font-bold text-slate-950 mb-1">{personalInfo.fullName || 'Academic Scholar'}</h1>
-        <p className="text-sm italic text-slate-700 mb-2">{personalInfo.jobTitle || 'Researcher & Educator'}</p>
-        <div className="flex flex-wrap justify-center gap-x-4 text-xs font-sans text-slate-600">
+        <p className="text-sm italic text-slate-700 resume-accent-text mb-2">{personalInfo.jobTitle || 'Researcher & Educator'}</p>
+        <div className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs font-sans text-slate-600">
           {personalInfo.location && <span>{personalInfo.location}</span>}
-          {personalInfo.email && <span>• {personalInfo.email}</span>}
+          {personalInfo.email && <span className="break-all">• {personalInfo.email}</span>}
           {personalInfo.phone && <span>• {personalInfo.phone}</span>}
-          {personalInfo.website && <span>• <a href={personalInfo.website} target="_blank" rel="noreferrer" className="underline">{personalInfo.website.replace(/^https?:\/\//, '')}</a></span>}
+          {personalInfo.website && <span className="break-all">• <a href={personalInfo.website} target="_blank" rel="noreferrer" className="underline resume-accent-text">{personalInfo.website.replace(/^https?:\/\//, '')}</a></span>}
           {socialLinks.map((l) => (
-            <span key={l.id}>• <a href={l.url} target="_blank" rel="noreferrer" className="underline">{l.platform}</a></span>
+            <span key={l.id} className="break-all">• <a href={l.url} target="_blank" rel="noreferrer" className="underline resume-accent-text">{l.platform}</a></span>
           ))}
         </div>
       </header>
@@ -107,7 +107,7 @@ export const AcademicClean: React.FC<TemplateProps> = ({ resume }) => {
               <div key={proj.id} className="break-inside-avoid text-xs text-slate-800">
                 <div className="flex justify-between items-baseline mb-0.5">
                   <p className="font-bold text-slate-950">{proj.name} {proj.role && <span className="font-normal italic">({proj.role})</span>}</p>
-                  {proj.link && <a href={proj.link} target="_blank" rel="noreferrer" className="text-slate-600 underline">View ↗</a>}
+                  {proj.link && <a href={proj.link} target="_blank" rel="noreferrer" className="text-slate-600 resume-accent-text underline shrink-0">View <span className="resume-decorative-icon">↗</span></a>}
                 </div>
                 {proj.technologies && <p className="text-[11px] font-sans text-slate-500 mb-1">Technologies: {proj.technologies}</p>}
                 <div className="text-slate-700 space-y-1">

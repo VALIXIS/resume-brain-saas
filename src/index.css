@@ -92,6 +92,29 @@ html.light .bg-emerald-600 * {
   background: #334155;
 }
 
+/* Resume Export Customization Overrides (Days 15-17) */
+.resume-sheet {
+  overflow-wrap: break-word;
+  font-size: var(--resume-font-scale, 100%) !important;
+}
+
+.resume-sheet a {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+[data-custom-accent='true'] .resume-sheet .resume-accent-text {
+  color: var(--resume-accent) !important;
+}
+
+[data-custom-accent='true'] .resume-sheet .resume-accent-border {
+  border-color: var(--resume-accent) !important;
+}
+
+[data-hide-icons='true'] .resume-sheet .resume-decorative-icon {
+  display: none !important;
+}
+
 /* A4 Print Styles */
 @media print {
   @page {
@@ -114,6 +137,12 @@ html.light .bg-emerald-600 * {
     display: none !important;
   }
 
+  .resume-sheet header {
+    display: block !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
   .resume-sheet {
     box-shadow: none !important;
     margin: 0 !important;
@@ -126,8 +155,15 @@ html.light .bg-emerald-600 * {
     page-break-after: avoid;
   }
 
+  .resume-sheet h2,
+  .resume-sheet h3 {
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
   .resume-sheet section,
   .resume-sheet article,
+  .resume-sheet li,
   .resume-sheet .break-inside-avoid {
     break-inside: avoid;
     page-break-inside: avoid;

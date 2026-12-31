@@ -11,21 +11,21 @@ export const ModernClassic: React.FC<TemplateProps> = ({ resume }) => {
   return (
     <div className="resume-sheet bg-white text-slate-900 font-sans p-8 sm:p-12 shadow-2xl rounded-sm max-w-[210mm] min-h-[297mm] mx-auto text-[13px] leading-relaxed print:p-0 print:shadow-none print:max-w-none print:w-full">
       {/* Header */}
-      <header className="border-b-2 border-indigo-600 pb-4 mb-5">
+      <header className="border-b-2 border-indigo-600 resume-accent-border pb-4 mb-5 break-inside-avoid">
         <h1 className="text-3xl font-extrabold tracking-tight text-slate-900 mb-1">{personalInfo.fullName || 'Your Name'}</h1>
-        <p className="text-base font-semibold text-indigo-700 tracking-wide mb-2">{personalInfo.jobTitle || 'Your Professional Title'}</p>
+        <p className="text-base font-semibold text-indigo-700 resume-accent-text tracking-wide mb-2">{personalInfo.jobTitle || 'Your Professional Title'}</p>
         
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600">
-          {personalInfo.email && <span className="font-medium text-slate-700">{personalInfo.email}</span>}
+          {personalInfo.email && <span className="font-medium text-slate-700 break-all">{personalInfo.email}</span>}
           {personalInfo.phone && <span>• {personalInfo.phone}</span>}
           {personalInfo.location && <span>• {personalInfo.location}</span>}
           {personalInfo.website && (
-            <span>• <a href={personalInfo.website} target="_blank" rel="noreferrer" className="text-indigo-600 hover:underline">
+            <span className="break-all">• <a href={personalInfo.website} target="_blank" rel="noreferrer" className="text-indigo-600 resume-accent-text hover:underline">
               {personalInfo.website.replace(/^https?:\/\//, '')}
             </a></span>
           )}
           {socialLinks.map((link) => (
-            <span key={link.id}>• <a href={link.url} target="_blank" rel="noreferrer" className="text-indigo-600 hover:underline">
+            <span key={link.id} className="break-all">• <a href={link.url} target="_blank" rel="noreferrer" className="text-indigo-600 resume-accent-text hover:underline">
               {link.platform}: {link.url.replace(/^https?:\/\/(www\.)?/, '')}
             </a></span>
           ))}
@@ -108,8 +108,8 @@ export const ModernClassic: React.FC<TemplateProps> = ({ resume }) => {
                     {proj.name} {proj.role && <span className="text-slate-500 font-normal">| {proj.role}</span>}
                   </h3>
                   {proj.link && (
-                    <a href={proj.link} target="_blank" rel="noreferrer" className="text-xs text-indigo-600 hover:underline">
-                      View Project ↗
+                    <a href={proj.link} target="_blank" rel="noreferrer" className="text-xs text-indigo-600 resume-accent-text hover:underline shrink-0">
+                      View Project <span className="resume-decorative-icon">↗</span>
                     </a>
                   )}
                 </div>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { matchJobDescription } from '../engines/jobMatcher';
+import { extractTargetKeywords, matchJobDescription } from '../engines/jobMatcher';
 import { SAMPLE_RESUME } from '../constants/sampleResume';
 
 describe('jobMatcher (Days 11-12)', () => {
@@ -9,6 +9,15 @@ describe('jobMatcher (Days 11-12)', () => {
     expect(res.matchingKeywords).toEqual([]);
     expect(res.missingKeywords).toEqual([]);
     expect(res.recommendations.length).toBeGreaterThan(0);
+  });
+
+  it('extracts compound n-gram phrases such as machine learning and system design', () => {
+    const jd =
+      'Looking for an engineer with Machine Learning, System Design, and CI/CD experience.';
+    const keywords = extractTargetKeywords(jd);
+    expect(keywords).toContain('machine learning');
+    expect(keywords).toContain('system design');
+    expect(keywords).toContain('ci/cd');
   });
 
   it('identifies missing keywords and increases match when injected into skills', () => {

@@ -1,15 +1,14 @@
 import React, { useState } from 'react';
 import { Resume } from '../../core/types/resume';
-import {
-  CoverLetterMode,
-  CoverLetterTone,
-  generateCoverLetterDraft,
-} from '../../core/engines/heuristicAi';
+import { CoverLetterMode, CoverLetterTone } from '../../core/engines/heuristicAi';
+import { generateCoverLetterWithAI } from '../../core/services/aiService';
 import {
   Check,
   Copy,
   Download,
   FileText,
+  Loader2,
+  Printer,
   Send,
   Sparkles,
   X,
@@ -33,19 +32,31 @@ export const CoverLetterModal: React.FC<CoverLetterModalProps> = ({
   const [companyName, setCompanyName] = useState('');
   const [targetRole, setTargetRole] = useState(resume.personalInfo.jobTitle || '');
   const [draft, setDraft] = useState('');
+  const [providerLabel, setProviderLabel] = useState('');
+  const [isGenerating, setIsGenerating] = useState(false);
   const [copied, setCopied] = useState(false);
 
   if (!isOpen) return null;
 
-  const handleGenerate = () => {
-    const text = generateCoverLetterDraft(resume, {
-      tone,
-      mode,
-      companyName,
-      targetRole,
-    });
-    setDraft(text);
+  const handleGenerate = async () => {
+    setIsGenerating(true);
     setCopied(false);
+    try {
+      const res = await generateCoverLetterWithAI(resume, {
+        tone,
+        mode,
+        companyName,
+        targetRole,
+      });
+      setDraft(res.text);
+      setProviderLabel(
+        res.source === 'gateway'
+          ? `Resume Brain AI (${res.provider})`
+          : 'On-Device Draft Engine',
+      );
+    } finally {
+      setIsGenerating(false);
+    }
   };
 
   const handleCopy = async () => {
@@ -70,6 +81,54 @@ export const CoverLetterModal: React.FC<CoverLetterModalProps> = ({
     a.click();
     a.remove();
     URL.revokeObjectURL(url);
+  };
+
+  const handlePrintPdf = () => {
+    if (!draft.trim()) return;
+    const printWin = window.open('', '_blank', 'width=850,height=1100');
+    if (!printWin) {
+      window.print();
+      return;
+    }
+    const safeName = (resume.personalInfo.fullName || 'Candidate').replace(/</g, '&lt;');
+    const safeContact = [
+      resume.personalInfo.email,
+      resume.personalInfo.phone,
+      resume.personalInfo.location,
+    ]
+      .filter(Boolean)
+      .join(' • ')
+      .replace(/</g, '&lt;');
+    const safeParagraphs = draft
+      .split(/\n{2,}/)
+      .map((p) => `<p>${p.replace(/</g, '&lt;').replace(/\n/g, '<br/>')}</p>`)
+      .join('');
+
+    printWin.document.write(`<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>${safeName} - Cover Letter</title>
+  <style>
+    @page { size: A4; margin: 20mm; }
+    body { font-family: Georgia, serif; color: #0f172a; line-height: 1.65; font-size: 11.5pt; margin: 0; }
+    header { border-bottom: 1.5px solid #1e293b; padding-bottom: 10px; margin-bottom: 22px; font-family: system-ui, sans-serif; }
+    h1 { margin: 0 0 4px 0; font-size: 18pt; color: #0f172a; }
+    .contact { font-size: 9.5pt; color: #475569; }
+    p { margin: 0 0 14px 0; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>${safeName}</h1>
+    <div class="contact">${safeContact}</div>
+  </header>
+  ${safeParagraphs}
+</body>
+</html>`);
+    printWin.document.close();
+    printWin.focus();
+    setTimeout(() => printWin.print(), 150);
   };
 
   return (
@@ -97,7 +156,7 @@ export const CoverLetterModal: React.FC<CoverLetterModalProps> = ({
           <div>
             <h2 className="text-lg font-bold text-white">Cover Letter & LinkedIn DM</h2>
             <p className="text-xs text-slate-400">
-              Tailored outreach drafted from your resume profile
+              AI-powered tailored outreach drafted from your resume profile
             </p>
           </div>
         </div>
@@ -183,31 +242,55 @@ export const CoverLetterModal: React.FC<CoverLetterModalProps> = ({
 
         <button
           type="button"
-          onClick={handleGenerate}
-          className="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold flex items-center justify-center gap-2 transition mb-4 shadow-md shadow-indigo-600/25"
+          disabled={isGenerating}
+          onClick={() => void handleGenerate()}
+          className="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-xs font-bold flex items-center justify-center gap-2 transition mb-4 shadow-md shadow-indigo-600/25"
         >
-          <Sparkles className="w-4 h-4" />
+          {isGenerating ? (
+            <Loader2 className="w-4 h-4 animate-spin" />
+          ) : (
+            <Sparkles className="w-4 h-4" />
+          )}
           <span>
-            {mode === 'cover_letter' ? 'Generate Cover Letter' : 'Generate LinkedIn DM'}
+            {isGenerating
+              ? 'Drafting with AI...'
+              : mode === 'cover_letter'
+              ? 'Generate Cover Letter'
+              : 'Generate LinkedIn DM'}
           </span>
         </button>
 
         {draft && (
           <div className="space-y-3 pt-3 border-t border-slate-800">
+            {providerLabel && (
+              <div className="flex justify-end">
+                <span className="text-[10px] font-mono text-slate-400">
+                  Generated via {providerLabel}
+                </span>
+              </div>
+            )}
             <textarea
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
               rows={mode === 'linkedin_dm' ? 4 : 8}
               className="w-full p-3.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-100 leading-relaxed focus:outline-none focus:border-indigo-500 font-sans block"
             />
-            <div className="flex items-center justify-end gap-2 pt-1">
+            <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
               <button
                 type="button"
                 onClick={handleDownloadTxt}
                 className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 flex items-center gap-1.5 transition"
               >
                 <Download className="w-3.5 h-3.5" />
-                <span>Download .txt</span>
+                <span>.txt</span>
+              </button>
+              <button
+                type="button"
+                onClick={handlePrintPdf}
+                className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 flex items-center gap-1.5 transition"
+              >
+                <Printer className="w-3.5 h-3.5 text-cyan-400" />
+                <span>Print PDF</span>
               </button>
               <button
                 type="button"

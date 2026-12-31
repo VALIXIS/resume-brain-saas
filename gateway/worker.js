@@ -1,16 +1,61 @@
 /**
  * Cloudflare Worker AI Gateway for Resume Brain SaaS
- * Uses live 2026 Gemini models with automatic fallback, strict CORS,
- * and payload validation with zero user API key exposure.
+ * Securely calls Google Gemini 2026 models with automatic fallback,
+ * strict origin enforcement, and IP-hashed daily rate limiting.
  */
 
 const MAX_BODY_SIZE = 50000;
+export const DAILY_RATE_LIMIT = 5;
 
 const GEMINI_MODELS = [
   'gemini-2.5-flash',
   'gemini-2.5-flash-lite',
   'gemini-2.0-flash',
 ];
+
+const memoryRateBuckets = new Map();
+
+export function resetInMemoryRateLimits() {
+  memoryRateBuckets.clear();
+}
+
+export async function hashClientIp(ip) {
+  const bytes = new TextEncoder().encode(`rb-salt:${ip}`);
+  const digest = await crypto.subtle.digest('SHA-256', bytes);
+  return Array.from(new Uint8Array(digest))
+    .slice(0, 12)
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
+export async function checkDailyRateLimit(request, env = {}) {
+  const ip =
+    request.headers.get('CF-Connecting-IP') ||
+    request.headers.get('X-Forwarded-For')?.split(',')[0]?.trim() ||
+    'unknown';
+  const dayKey = new Date().toISOString().slice(0, 10);
+  const ipHash = await hashClientIp(ip);
+  const key = `rl:${dayKey}:${ipHash}`;
+  const limit = Number(env.DAILY_RATE_LIMIT || DAILY_RATE_LIMIT);
+
+  let currentCount = 0;
+  if (env.RATE_LIMIT_KV && typeof env.RATE_LIMIT_KV.get === 'function') {
+    const raw = await env.RATE_LIMIT_KV.get(key);
+    currentCount = Number(raw || 0);
+    if (currentCount >= limit) {
+      return { allowed: false, remaining: 0, limit };
+    }
+    await env.RATE_LIMIT_KV.put(key, String(currentCount + 1), { expirationTtl: 86400 });
+    return { allowed: true, remaining: Math.max(0, limit - (currentCount + 1)), limit };
+  }
+
+  currentCount = memoryRateBuckets.get(key) || 0;
+  if (currentCount >= limit) {
+    return { allowed: false, remaining: 0, limit };
+  }
+  memoryRateBuckets.set(key, currentCount + 1);
+  return { allowed: true, remaining: Math.max(0, limit - (currentCount + 1)), limit };
+}
 
 const jsonResponse = (data, status = 200, headers = {}) =>
   new Response(JSON.stringify(data), {
@@ -63,7 +108,7 @@ async function callGeminiWithFallback(apiKey, prompt, generationConfig) {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env = {}) {
     const origin = request.headers.get('Origin') || '';
     const allowed = env.ALLOWED_ORIGIN || 'https://resumebrain.valixis.tech';
 
@@ -91,6 +136,17 @@ export default {
 
     if (!env.GEMINI_API_KEY) {
       return jsonResponse({ error: 'AI Gateway not configured' }, 503, headers);
+    }
+
+    const rate = await checkDailyRateLimit(request, env);
+    headers['X-RateLimit-Limit'] = String(rate.limit);
+    headers['X-RateLimit-Remaining'] = String(rate.remaining);
+    if (!rate.allowed) {
+      return jsonResponse(
+        { error: 'Daily AI limit reached (5/day). Falling back to offline engine.' },
+        429,
+        { ...headers, 'Retry-After': '86400' },
+      );
     }
 
     let body;
