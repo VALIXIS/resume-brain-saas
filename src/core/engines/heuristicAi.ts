@@ -53,3 +53,59 @@ export function suggestPowerVerbs(count: number = 6): string[] {
   const shuffled = [...all].sort(() => 0.5 - Math.random());
   return shuffled.slice(0, count);
 }
+
+export type CoverLetterTone = 'Executive' | 'Startup' | 'Technical' | 'Academic';
+export type CoverLetterMode = 'cover_letter' | 'linkedin_dm';
+
+export interface CoverLetterOptions {
+  tone: CoverLetterTone;
+  mode: CoverLetterMode;
+  companyName?: string;
+  targetRole?: string;
+  jobDescription?: string;
+}
+
+export function generateCoverLetterDraft(
+  resume: Resume,
+  options: CoverLetterOptions,
+): string {
+  const name = resume.personalInfo.fullName || 'Candidate';
+  const role = options.targetRole?.trim() || resume.personalInfo.jobTitle || 'Target Role';
+  const company = options.companyName?.trim() || 'your team';
+  const topSkills =
+    resume.skills
+      .slice(0, 5)
+      .map((s) => s.name)
+      .join(', ') || 'cross-functional delivery and problem solving';
+  const latestExp = resume.experiences[0];
+  const expHighlight = latestExp
+    ? `most recently as ${latestExp.position} at ${latestExp.company}`
+    : 'across my recent projects and technical work';
+
+  if (options.mode === 'linkedin_dm') {
+    const toneLead: Record<CoverLetterTone, string> = {
+      Executive: `Hi [Hiring Manager], I noticed ${company} is hiring for ${role}. Having led initiatives ${expHighlight}, I'd love to connect.`,
+      Startup: `Hey [Name]! Super excited about what ${company} is building. I've shipped fast with ${topSkills} (${expHighlight}) and would love to chat about the ${role} role.`,
+      Technical: `Hi [Name], I saw the ${role} opening at ${company}. With deep hands-on experience in ${topSkills} (${expHighlight}), I'd welcome a quick 10-min chat.`,
+      Academic: `Dear Dr./Prof. [Name], I am reaching out regarding the ${role} opportunity at ${company}. My background in ${topSkills} aligns closely with your group's work.`,
+    };
+    return `${toneLead[options.tone]} Happy to share my resume—thanks for your time! — ${name}`;
+  }
+
+  const openingByTone: Record<CoverLetterTone, string> = {
+    Executive: `I am writing to express my strong interest in the ${role} leadership opportunity at ${company}. With a proven track record ${expHighlight}, I bring strategic clarity, measurable execution, and cross-functional alignment.`,
+    Startup: `I'm thrilled to apply for the ${role} role at ${company}. I thrive in high-ownership, fast-moving environments where shipping impactful products quickly matters—most recently ${expHighlight}.`,
+    Technical: `I am excited to apply for the ${role} position at ${company}. My engineering background ${expHighlight} centers on building reliable, high-throughput systems using ${topSkills}.`,
+    Academic: `I am pleased to submit my application for the ${role} position at ${company}. My academic and research background ${expHighlight} has centered on ${topSkills} and rigorous, reproducible outcomes.`,
+  };
+
+  const body = `Across my work with ${topSkills}, I have consistently focused on turning complex requirements into measurable results. ${
+    resume.summary.summaryText
+      ? resume.summary.summaryText.trim()
+      : `I combine strong technical depth with clear communication to deliver high-quality outcomes.`
+  }`;
+
+  const closing = `I would welcome the opportunity to discuss how my background aligns with ${company}'s goals for the ${role} role. Thank you for your time and consideration.\n\nSincerely,\n${name}`;
+
+  return `Dear Hiring Team at ${company},\n\n${openingByTone[options.tone]}\n\n${body}\n\n${closing}`;
+}

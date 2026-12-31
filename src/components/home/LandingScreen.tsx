@@ -15,6 +15,7 @@ import {
 interface LandingScreenProps {
   onStartBlank: () => void;
   onStartSample: () => void;
+  onStartRolePreset?: (role: 'swe' | 'pm' | 'data' | 'fresher') => void;
   onUploadFile: (file: File) => void;
   onOpenWorkspace: () => void;
 }
@@ -22,6 +23,7 @@ interface LandingScreenProps {
 export const LandingScreen: React.FC<LandingScreenProps> = ({
   onStartBlank,
   onStartSample,
+  onStartRolePreset,
   onUploadFile,
   onOpenWorkspace,
 }) => {
@@ -175,6 +177,32 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
           onChange={handleFileChange}
           className="hidden"
         />
+
+        {/* Role-Based Quick-Start Presets */}
+        {onStartRolePreset && (
+          <div className="max-w-4xl mx-auto mb-10">
+            <p className="text-[11px] uppercase tracking-wider font-bold text-slate-400 mb-2.5">
+              Or Launch a Role-Tailored Starter Template
+            </p>
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              {[
+                { id: 'swe' as const, label: 'Software Engineer' },
+                { id: 'pm' as const, label: 'Product Manager' },
+                { id: 'data' as const, label: 'Data & AI Engineer' },
+                { id: 'fresher' as const, label: 'Student / Fresh Grad' },
+              ].map((preset) => (
+                <button
+                  key={preset.id}
+                  type="button"
+                  onClick={() => onStartRolePreset(preset.id)}
+                  className="px-3.5 py-2 rounded-xl bg-slate-900/80 hover:bg-indigo-600/20 border border-slate-800 hover:border-indigo-500/50 text-xs font-semibold text-slate-200 hover:text-white transition min-h-[40px]"
+                >
+                  {preset.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* Quick Stats Banner */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-6 p-5 sm:p-6 rounded-2xl bg-slate-900/40 border border-slate-800/80 max-w-4xl mx-auto items-center">

@@ -30,6 +30,10 @@ import {
   ShieldAlert,
   CheckCircle2,
   Loader2,
+  FileText,
+  MessageSquare,
+  Languages,
+  Cpu,
 } from 'lucide-react';
 
 export type CloudSyncStatus = 'idle' | 'syncing' | 'synced' | 'offline' | 'unverified' | 'error';
@@ -43,6 +47,10 @@ interface HeaderProps {
   localSaveStatus?: 'saved' | 'saving';
   onOpenRadar: () => void;
   onOpenJobMatcher: () => void;
+  onOpenCoverLetter: () => void;
+  onOpenMockInterview: () => void;
+  onOpenTranslator: () => void;
+  onOpenAiSettings: () => void;
   onOpenCloudResumes: () => void;
   onOpenAuth: () => void;
   onUpdateResume: (resume: Resume) => void;
@@ -59,6 +67,10 @@ export const Header: React.FC<HeaderProps> = ({
   localSaveStatus = 'saved',
   onOpenRadar,
   onOpenJobMatcher,
+  onOpenCoverLetter,
+  onOpenMockInterview,
+  onOpenTranslator,
+  onOpenAiSettings,
   onOpenCloudResumes,
   onOpenAuth,
   onUpdateResume,
@@ -214,10 +226,21 @@ export const Header: React.FC<HeaderProps> = ({
         {/* Job Matcher Modal Trigger */}
         <button
           onClick={onOpenJobMatcher}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-xs font-medium text-slate-200 border border-slate-800 transition"
+          aria-label="Open Job Description Matcher"
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-xs font-medium text-slate-200 border border-slate-800 transition min-h-[36px]"
         >
           <Target className="w-3.5 h-3.5 text-emerald-400" />
           <span className="hidden sm:inline">Job Match</span>
+        </button>
+
+        {/* Cover Letter Modal Trigger */}
+        <button
+          onClick={onOpenCoverLetter}
+          aria-label="Open Cover Letter and LinkedIn DM Generator"
+          className="hidden lg:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-xs font-medium text-slate-200 border border-slate-800 transition min-h-[36px]"
+        >
+          <FileText className="w-3.5 h-3.5 text-indigo-400" />
+          <span>Cover Letter</span>
         </button>
 
         {/* My Cloud Resumes Drawer Button */}
@@ -348,7 +371,9 @@ export const Header: React.FC<HeaderProps> = ({
               setShowMenu(!showMenu);
               setShowAccountMenu(false);
             }}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition border border-transparent hover:border-slate-700"
+            aria-label="Open more actions menu"
+            aria-expanded={showMenu}
+            className="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition border border-transparent hover:border-slate-700 min-w-[40px] min-h-[40px] flex items-center justify-center"
           >
             <MoreVertical className="w-4 h-4" />
           </button>
@@ -364,6 +389,43 @@ export const Header: React.FC<HeaderProps> = ({
               >
                 <UploadCloud className="w-4 h-4 text-cyan-400" /> Scan PDF Resume
               </button>
+              <button
+                onClick={() => {
+                  setShowMenu(false);
+                  onOpenCoverLetter();
+                }}
+                className="w-full text-left px-3 py-2 rounded-lg text-xs text-slate-200 hover:bg-slate-800 transition flex items-center gap-2"
+              >
+                <FileText className="w-4 h-4 text-indigo-400" /> Cover Letter & DM
+              </button>
+              <button
+                onClick={() => {
+                  setShowMenu(false);
+                  onOpenMockInterview();
+                }}
+                className="w-full text-left px-3 py-2 rounded-lg text-xs text-slate-200 hover:bg-slate-800 transition flex items-center gap-2"
+              >
+                <MessageSquare className="w-4 h-4 text-cyan-400" /> AI Mock Interview
+              </button>
+              <button
+                onClick={() => {
+                  setShowMenu(false);
+                  onOpenTranslator();
+                }}
+                className="w-full text-left px-3 py-2 rounded-lg text-xs text-slate-200 hover:bg-slate-800 transition flex items-center gap-2"
+              >
+                <Languages className="w-4 h-4 text-emerald-400" /> Translate Resume
+              </button>
+              <button
+                onClick={() => {
+                  setShowMenu(false);
+                  onOpenAiSettings();
+                }}
+                className="w-full text-left px-3 py-2 rounded-lg text-xs text-slate-200 hover:bg-slate-800 transition flex items-center gap-2"
+              >
+                <Cpu className="w-4 h-4 text-emerald-400" /> AI Engine Status
+              </button>
+              <div className="border-t border-slate-800 my-1" />
               <button
                 onClick={() => {
                   setShowMenu(false);

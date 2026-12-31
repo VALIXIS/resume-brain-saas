@@ -59,7 +59,15 @@
     width: 100% !important;
     min-height: auto !important;
     border-radius: 0 !important;
-    padding: 16mm !important;
+    padding: var(--resume-print-padding, 16mm) !important;
+    font-size: var(--resume-font-scale, 100%) !important;
     page-break-after: avoid;
+  }
+
+  .resume-sheet section,
+  .resume-sheet article,
+  .resume-sheet .break-inside-avoid {
+    break-inside: avoid;
+    page-break-inside: avoid;
   }
 }

@@ -58,7 +58,8 @@ export const AtsRadarModal: React.FC<AtsRadarModalProps> = ({
         {/* Close Button */}
         <button
           onClick={onClose}
-          className="absolute top-5 right-5 p-2 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition"
+          aria-label="Close ATS diagnostic radar"
+          className="absolute top-4 right-4 p-2 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition min-w-[40px] min-h-[40px] flex items-center justify-center"
         >
           <X className="w-5 h-5" />
         </button>

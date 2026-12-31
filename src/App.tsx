@@ -35,6 +35,10 @@ import { AtsRadarModal } from './components/ats/AtsRadarModal';
 import { JobMatcherModal } from './components/ats/JobMatcherModal';
 import { AuthModal } from './components/auth/AuthModal';
 import { CloudResumesModal } from './components/cloud/CloudResumesModal';
+import { CoverLetterModal } from './components/ai/CoverLetterModal';
+import { MockInterviewModal } from './components/ai/MockInterviewModal';
+import { TranslateResumeModal } from './components/ai/TranslateResumeModal';
+import { AiSettingsModal } from './components/ai/AiSettingsModal';
 import { Edit3, Eye, WifiOff, RefreshCw } from 'lucide-react';
 
 export function App() {
@@ -42,6 +46,10 @@ export function App() {
   const [resume, setResume] = useState<Resume>(loadSavedResume);
   const [isRadarOpen, setIsRadarOpen] = useState(false);
   const [isJobMatcherOpen, setIsJobMatcherOpen] = useState(false);
+  const [isCoverLetterOpen, setIsCoverLetterOpen] = useState(false);
+  const [isMockInterviewOpen, setIsMockInterviewOpen] = useState(false);
+  const [isTranslatorOpen, setIsTranslatorOpen] = useState(false);
+  const [isAiSettingsOpen, setIsAiSettingsOpen] = useState(false);
   const [isAuthOpen, setIsAuthOpen] = useState(false);
   const [isCloudOpen, setIsCloudOpen] = useState(false);
   const [mobileTab, setMobileTab] = useState<'editor' | 'preview'>('editor');
@@ -268,6 +276,28 @@ export function App() {
     setCurrentScreen('workspace');
   };
 
+  const handleStartRolePreset = (role: 'swe' | 'pm' | 'data' | 'fresher') => {
+    const base = resetToSampleResume();
+    const presets: Record<'swe' | 'pm' | 'data' | 'fresher', { jobTitle: string; templateId: TemplateId; title: string }> = {
+      swe: { jobTitle: 'Senior Software Engineer', templateId: 'tech_modern', title: 'Software Engineer Resume' },
+      pm: { jobTitle: 'Senior Product Manager', templateId: 'modern_classic', title: 'Product Manager Resume' },
+      data: { jobTitle: 'Machine Learning & Data Engineer', templateId: 'tech_specialist', title: 'Data & AI Resume' },
+      fresher: { jobTitle: 'Computer Science Graduate • Software Developer', templateId: 'academic_clean', title: 'Graduate Resume' },
+    };
+    const chosen = presets[role];
+    updateResumeWithTimestamp({
+      ...base,
+      id: `resume_${Date.now()}`,
+      title: chosen.title,
+      templateId: chosen.templateId,
+      personalInfo: {
+        ...base.personalInfo,
+        jobTitle: chosen.jobTitle,
+      },
+    });
+    setCurrentScreen('workspace');
+  };
+
   const handleApplyFix = (rec: AtsRecommendation) => {
     if (rec.id === 'rec-weak-words') {
       const updatedExperiences = resume.experiences.map((exp) => {
@@ -288,6 +318,7 @@ export function App() {
       <LandingScreen
         onStartBlank={handleStartBlank}
         onStartSample={handleStartSample}
+        onStartRolePreset={handleStartRolePreset}
         onUploadFile={handleUploadResumeFile}
         onOpenWorkspace={() => setCurrentScreen('workspace')}
       />
@@ -320,6 +351,10 @@ export function App() {
         localSaveStatus={localSaveStatus}
         onOpenRadar={() => setIsRadarOpen(true)}
         onOpenJobMatcher={() => setIsJobMatcherOpen(true)}
+        onOpenCoverLetter={() => setIsCoverLetterOpen(true)}
+        onOpenMockInterview={() => setIsMockInterviewOpen(true)}
+        onOpenTranslator={() => setIsTranslatorOpen(true)}
+        onOpenAiSettings={() => setIsAiSettingsOpen(true)}
         onOpenCloudResumes={() => setIsCloudOpen(true)}
         onOpenAuth={() => setIsAuthOpen(true)}
         onUpdateResume={updateResumeWithTimestamp}
@@ -407,6 +442,25 @@ export function App() {
         isOpen={isJobMatcherOpen}
         onClose={() => setIsJobMatcherOpen(false)}
         resume={resume}
+        onAddKeywords={(keywords) => {
+          updateResumeWithTimestamp((prev) => {
+            const existingNames = new Set(prev.skills.map((s) => s.name.toLowerCase()));
+            const newSkills = keywords
+              .map((kw) => kw.trim())
+              .filter((kw) => kw && !existingNames.has(kw.toLowerCase()))
+              .map((kw, idx) => {
+                existingNames.add(kw.toLowerCase());
+                return {
+                  id: `skill_jd_${Date.now()}_${idx}`,
+                  name: kw,
+                  level: 'Intermediate',
+                  category: 'Technical',
+                };
+              });
+            if (newSkills.length === 0) return prev;
+            return { ...prev, skills: [...prev.skills, ...newSkills] };
+          });
+        }}
       />
 
       {/* Auth Modal */}
@@ -436,6 +490,37 @@ export function App() {
         }}
         onOpenAuth={() => setIsAuthOpen(true)}
         onSyncSuccess={() => setSyncStatus('synced')}
+      />
+
+      {/* Cover Letter & LinkedIn DM Generator */}
+      <CoverLetterModal
+        isOpen={isCoverLetterOpen}
+        onClose={() => setIsCoverLetterOpen(false)}
+        resume={resume}
+      />
+
+      {/* AI Mock Interview (STAR Coach) */}
+      <MockInterviewModal
+        isOpen={isMockInterviewOpen}
+        onClose={() => setIsMockInterviewOpen(false)}
+        resume={resume}
+      />
+
+      {/* Side-by-Side Resume Translator */}
+      <TranslateResumeModal
+        isOpen={isTranslatorOpen}
+        onClose={() => setIsTranslatorOpen(false)}
+        resume={resume}
+        onApplyTranslation={(copy) => {
+          updateResumeWithTimestamp(copy);
+        }}
+      />
+
+      {/* AI Engine & Privacy Status Modal */}
+      <AiSettingsModal
+        isOpen={isAiSettingsOpen}
+        onClose={() => setIsAiSettingsOpen(false)}
+        isOnline={isOnline}
       />
     </div>
   );
