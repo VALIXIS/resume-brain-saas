@@ -16,6 +16,8 @@ const STOP_WORDS = new Set([
   'with', 'won\'t', 'would', 'wouldn\'t', 'you', 'you\'d', 'you\'ll', 'you\'re', 'you\'ve', 'your', 'yours', 'yourself',
   'yourselves', 'experience', 'work', 'working', 'ability', 'skills', 'responsibilities', 'requirements', 'required',
   'preferred', 'plus', 'including', 'candidate', 'role', 'team', 'company', 'join', 'years', 'strong', 'knowledge',
+  'seeking', 'looking', 'hiring', 'need', 'needed', 'wanted', 'must', 'nice', 'bonus', 'position', 'opportunity',
+  'remote', 'hybrid', 'onsite', 'full-time', 'part-time', 'apply', 'ideal', 'build', 'building',
 ]);
 
 export function matchJobDescription(resume: Resume, jobDescription: string): JobMatchResult {

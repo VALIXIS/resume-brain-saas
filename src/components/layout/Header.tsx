@@ -34,6 +34,9 @@ import {
   MessageSquare,
   Languages,
   Cpu,
+  Sun,
+  Moon,
+  CreditCard,
 } from 'lucide-react';
 
 export type CloudSyncStatus = 'idle' | 'syncing' | 'synced' | 'offline' | 'unverified' | 'error';
@@ -45,6 +48,10 @@ interface HeaderProps {
   isOnline: boolean;
   syncStatus: CloudSyncStatus;
   localSaveStatus?: 'saved' | 'saving';
+  theme?: 'dark' | 'light';
+  onToggleTheme?: () => void;
+  exportCredits?: number;
+  onOpenPricing?: () => void;
   onOpenRadar: () => void;
   onOpenJobMatcher: () => void;
   onOpenCoverLetter: () => void;
@@ -65,6 +72,10 @@ export const Header: React.FC<HeaderProps> = ({
   isOnline,
   syncStatus,
   localSaveStatus = 'saved',
+  theme = 'dark',
+  onToggleTheme,
+  exportCredits,
+  onOpenPricing,
   onOpenRadar,
   onOpenJobMatcher,
   onOpenCoverLetter,
@@ -174,17 +185,17 @@ export const Header: React.FC<HeaderProps> = ({
   return (
     <header className="h-14 px-3 sm:px-6 bg-slate-950 border-b border-slate-800 flex items-center justify-between z-30 shrink-0 print:hidden">
       {/* Brand Logo & Home Navigation */}
-      <div className="flex items-center gap-3">
-        <Logo size="sm" onClick={onGoHome} className="cursor-pointer" />
+      <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+        <Logo size="sm" onClick={onGoHome} className="cursor-pointer shrink-0" />
         <button
           onClick={onGoHome}
-          className="hidden md:flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-400 hover:text-white hover:bg-slate-900 border border-transparent hover:border-slate-800 transition"
+          className="hidden lg:flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-400 hover:text-white hover:bg-slate-900 border border-transparent hover:border-slate-800 transition whitespace-nowrap shrink-0"
         >
           <Home className="w-3.5 h-3.5" />
           <span>Home</span>
         </button>
         <span
-          className={`hidden xl:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium border ${
+          className={`hidden 2xl:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium border whitespace-nowrap shrink-0 ${
             localSaveStatus === 'saving'
               ? 'bg-indigo-500/10 text-indigo-300 border-indigo-500/20'
               : 'bg-slate-900 text-slate-400 border-slate-800'
@@ -201,11 +212,11 @@ export const Header: React.FC<HeaderProps> = ({
       </div>
 
       {/* Action Center */}
-      <div className="flex items-center gap-2 sm:gap-2.5">
+      <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
         {/* Upload & Scan New Resume CTA */}
         <button
           onClick={() => scanInputRef.current?.click()}
-          className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-xs font-semibold text-slate-200 border border-slate-800 hover:border-indigo-500/40 transition"
+          className="hidden lg:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-xs font-semibold text-slate-200 border border-slate-800 hover:border-indigo-500/40 transition whitespace-nowrap shrink-0"
           title="Upload an existing PDF/TXT resume to scan & auto-fill"
         >
           <UploadCloud className="w-3.5 h-3.5 text-cyan-400" />
@@ -215,11 +226,11 @@ export const Header: React.FC<HeaderProps> = ({
         {/* ATS Score Live Gauge Button */}
         <button
           onClick={onOpenRadar}
-          className={`flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-bold transition hover:scale-[1.02] shadow-sm ${getBadgeStyle()}`}
+          className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl border text-xs font-bold transition hover:scale-[1.02] shadow-sm whitespace-nowrap shrink-0 ${getBadgeStyle()}`}
           title="Click to view ATS diagnostic radar"
         >
-          <Sparkles className="w-3.5 h-3.5 animate-pulse" />
-          <span>ATS Score: {score}/100</span>
+          <Sparkles className="w-3.5 h-3.5 animate-pulse shrink-0" />
+          <span>ATS: {score}/100</span>
           <span className="text-[10px] opacity-80 hidden sm:inline">({atsResult.grade})</span>
         </button>
 
@@ -227,26 +238,26 @@ export const Header: React.FC<HeaderProps> = ({
         <button
           onClick={onOpenJobMatcher}
           aria-label="Open Job Description Matcher"
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-xs font-medium text-slate-200 border border-slate-800 transition min-h-[36px]"
+          className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-xs font-medium text-slate-200 border border-slate-800 transition min-h-[36px] whitespace-nowrap shrink-0"
         >
-          <Target className="w-3.5 h-3.5 text-emerald-400" />
-          <span className="hidden sm:inline">Job Match</span>
+          <Target className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+          <span className="hidden md:inline">Job Match</span>
         </button>
 
         {/* Cover Letter Modal Trigger */}
         <button
           onClick={onOpenCoverLetter}
           aria-label="Open Cover Letter and LinkedIn DM Generator"
-          className="hidden lg:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-xs font-medium text-slate-200 border border-slate-800 transition min-h-[36px]"
+          className="hidden xl:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-xs font-medium text-slate-200 border border-slate-800 transition min-h-[36px] whitespace-nowrap shrink-0"
         >
-          <FileText className="w-3.5 h-3.5 text-indigo-400" />
+          <FileText className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
           <span>Cover Letter</span>
         </button>
 
         {/* My Cloud Resumes Drawer Button */}
         <button
           onClick={onOpenCloudResumes}
-          className="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-xs font-medium text-slate-200 border border-slate-800 transition"
+          className="hidden lg:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-xs font-medium text-slate-200 border border-slate-800 transition whitespace-nowrap shrink-0"
           title="Open My Cloud Resumes"
         >
           {!isOnline ? (
@@ -355,13 +366,41 @@ export const Header: React.FC<HeaderProps> = ({
           </button>
         )}
 
+        {/* Theme Toggle (Light / Dark) */}
+        {onToggleTheme && (
+          <button
+            type="button"
+            onClick={onToggleTheme}
+            aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
+            title={`Switch to ${theme === 'dark' ? 'Light' : 'Dark'} mode`}
+            className="p-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-800 transition min-w-[36px] min-h-[36px] flex items-center justify-center"
+          >
+            {theme === 'dark' ? <Sun className="w-3.5 h-3.5 text-amber-400" /> : <Moon className="w-3.5 h-3.5 text-indigo-500" />}
+          </button>
+        )}
+
+        {/* Export Credits Badge */}
+        {onOpenPricing && exportCredits !== undefined && (
+          <button
+            type="button"
+            onClick={onOpenPricing}
+            aria-label="Open export credits and pricing"
+            className="hidden xl:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-[11px] font-semibold text-emerald-300 border border-emerald-500/30 transition min-h-[36px] whitespace-nowrap shrink-0"
+            title="Available Export Credits (₹50 per output)"
+          >
+            <CreditCard className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+            <span>{exportCredits} Credits</span>
+          </button>
+        )}
+
         {/* Export PDF Primary CTA */}
         <button
           onClick={handleExportPdf}
-          className="flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white transition shadow-md shadow-indigo-600/25"
+          className="flex items-center gap-1.5 px-3 sm:px-4 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white transition shadow-md shadow-indigo-600/25 whitespace-nowrap shrink-0 min-h-[36px]"
         >
-          <Download className="w-3.5 h-3.5" />
-          <span>Export PDF</span>
+          <Download className="w-3.5 h-3.5 shrink-0" />
+          <span className="hidden sm:inline">Export PDF</span>
+          <span className="sm:hidden">PDF</span>
         </button>
 
         {/* More Actions Menu */}
@@ -389,6 +428,17 @@ export const Header: React.FC<HeaderProps> = ({
               >
                 <UploadCloud className="w-4 h-4 text-cyan-400" /> Scan PDF Resume
               </button>
+              {onOpenPricing && (
+                <button
+                  onClick={() => {
+                    setShowMenu(false);
+                    onOpenPricing();
+                  }}
+                  className="w-full text-left px-3 py-2 rounded-lg text-xs text-emerald-300 hover:bg-slate-800 transition flex items-center gap-2"
+                >
+                  <CreditCard className="w-4 h-4 text-emerald-400" /> Export Credits (₹50)
+                </button>
+              )}
               <button
                 onClick={() => {
                   setShowMenu(false);

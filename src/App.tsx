@@ -39,6 +39,10 @@ import { CoverLetterModal } from './components/ai/CoverLetterModal';
 import { MockInterviewModal } from './components/ai/MockInterviewModal';
 import { TranslateResumeModal } from './components/ai/TranslateResumeModal';
 import { AiSettingsModal } from './components/ai/AiSettingsModal';
+import { PricingModal } from './components/monetization/PricingModal';
+import { ToastBanner, ToastItem } from './components/common/ToastBanner';
+import { useTheme } from './core/hooks/useTheme';
+import { getAvailableCredits } from './core/services/creditsService';
 import { Edit3, Eye, WifiOff, RefreshCw } from 'lucide-react';
 
 export function App() {
@@ -50,6 +54,10 @@ export function App() {
   const [isMockInterviewOpen, setIsMockInterviewOpen] = useState(false);
   const [isTranslatorOpen, setIsTranslatorOpen] = useState(false);
   const [isAiSettingsOpen, setIsAiSettingsOpen] = useState(false);
+  const [isPricingOpen, setIsPricingOpen] = useState(false);
+  const [exportCredits, setExportCredits] = useState<number>(getAvailableCredits);
+  const [toast, setToast] = useState<ToastItem | null>(null);
+  const { theme, toggleTheme } = useTheme();
   const [isAuthOpen, setIsAuthOpen] = useState(false);
   const [isCloudOpen, setIsCloudOpen] = useState(false);
   const [mobileTab, setMobileTab] = useState<'editor' | 'preview'>('editor');
@@ -195,7 +203,11 @@ export function App() {
   const handleUploadResumeFile = async (file: File) => {
     const lowerName = file.name.toLowerCase();
     if (lowerName.endsWith('.doc') || lowerName.endsWith('.docx')) {
-      alert('Please upload a PDF (.pdf) or plain text (.txt) resume so we can extract text cleanly without formatting symbols.');
+      setToast({
+        id: String(Date.now()),
+        message: 'Please upload a PDF (.pdf) or plain text (.txt) resume for clean extraction.',
+        variant: 'error',
+      });
       return;
     }
 
@@ -349,6 +361,10 @@ export function App() {
         isOnline={isOnline}
         syncStatus={syncStatus}
         localSaveStatus={localSaveStatus}
+        theme={theme}
+        onToggleTheme={toggleTheme}
+        exportCredits={exportCredits}
+        onOpenPricing={() => setIsPricingOpen(true)}
         onOpenRadar={() => setIsRadarOpen(true)}
         onOpenJobMatcher={() => setIsJobMatcherOpen(true)}
         onOpenCoverLetter={() => setIsCoverLetterOpen(true)}
@@ -522,6 +538,23 @@ export function App() {
         onClose={() => setIsAiSettingsOpen(false)}
         isOnline={isOnline}
       />
+
+      {/* Export Credits & ₹50 Pricing Modal */}
+      <PricingModal
+        isOpen={isPricingOpen}
+        onClose={() => setIsPricingOpen(false)}
+        onCreditsUpdated={(c) => {
+          setExportCredits(c);
+          setToast({
+            id: String(Date.now()),
+            message: `Export credits updated (${c} available).`,
+            variant: 'success',
+          });
+        }}
+      />
+
+      {/* Global Toast Notification */}
+      <ToastBanner toast={toast} onDismiss={() => setToast(null)} />
     </div>
   );
 }

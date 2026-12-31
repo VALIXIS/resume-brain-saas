@@ -197,10 +197,10 @@ export const CoverLetterModal: React.FC<CoverLetterModalProps> = ({
             <textarea
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
-              rows={mode === 'linkedin_dm' ? 4 : 9}
-              className="w-full p-3.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-100 leading-relaxed focus:outline-none focus:border-indigo-500 font-sans"
+              rows={mode === 'linkedin_dm' ? 4 : 8}
+              className="w-full p-3.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-100 leading-relaxed focus:outline-none focus:border-indigo-500 font-sans block"
             />
-            <div className="flex items-center justify-end gap-2">
+            <div className="flex items-center justify-end gap-2 pt-1">
               <button
                 type="button"
                 onClick={handleDownloadTxt}

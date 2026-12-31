@@ -10,6 +10,8 @@ import {
   CheckCircle2,
   TrendingUp,
   FileCheck,
+  Target,
+  Zap,
 } from 'lucide-react';
 
 interface LandingScreenProps {
@@ -49,10 +51,10 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans selection:bg-indigo-500 selection:text-white">
       {/* Top Navbar */}
-      <nav className="h-16 px-6 sm:px-12 border-b border-slate-900 bg-slate-950/80 backdrop-blur-md flex items-center justify-between sticky top-0 z-40">
-        <Logo size="md" />
+      <nav className="h-16 px-4 sm:px-8 lg:px-12 border-b border-slate-900 bg-slate-950/80 backdrop-blur-md flex items-center justify-between gap-3 sticky top-0 z-40">
+        <Logo size="md" className="shrink-0" />
 
-        <div className="hidden md:flex items-center gap-8 text-xs font-semibold text-slate-400">
+        <div className="hidden lg:flex items-center gap-6 xl:gap-8 text-xs font-semibold text-slate-400 whitespace-nowrap">
           <a href="#templates" className="hover:text-white transition">7 ATS Templates</a>
           <a href="#radar" className="hover:text-white transition">ATS Radar</a>
           <a href="#ai-engine" className="hover:text-white transition">Dual-Shield AI</a>
@@ -61,7 +63,7 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
 
         <button
           onClick={onOpenWorkspace}
-          className="flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-xs font-bold text-white border border-slate-800 transition hover:border-slate-700"
+          className="flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-xs font-bold text-white border border-slate-800 transition hover:border-slate-700 whitespace-nowrap shrink-0"
         >
           <span>Open Workspace</span>
           <ArrowRight className="w-3.5 h-3.5" />
@@ -222,6 +224,47 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
             <p className="text-2xl font-black text-cyan-400 tabular-nums">100%</p>
             <p className="text-xs text-slate-400">Private & Zero-Breach</p>
           </div>
+        </div>
+        {/* Public Launch Feature Showcase Strip */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 max-w-4xl mx-auto mt-6 text-left">
+          {[
+            {
+              icon: Target,
+              title: '1-Tap JD Keyword Tailor',
+              desc: 'Spot missing ATS keywords and inject them into Skills in one tap.',
+              accent: 'text-emerald-400',
+            },
+            {
+              icon: Zap,
+              title: 'Cover Letter & LinkedIn DM',
+              desc: 'Generate tailored outreach in Executive, Startup, Technical, or Academic tones.',
+              accent: 'text-indigo-400',
+            },
+            {
+              icon: Sparkles,
+              title: 'STAR Mock Interview',
+              desc: 'Score behavioral answers across Situation, Task, Action & Result.',
+              accent: 'text-cyan-400',
+            },
+            {
+              icon: ShieldCheck,
+              title: '₹50 Pay-Per-Export',
+              desc: '2 free starter credits. No forced monthly subscriptions.',
+              accent: 'text-amber-400',
+            },
+          ].map((item) => {
+            const Icon = item.icon;
+            return (
+              <div
+                key={item.title}
+                className="p-4 rounded-2xl bg-slate-900/50 border border-slate-800/80 space-y-1.5"
+              >
+                <Icon className={`w-4 h-4 ${item.accent}`} />
+                <p className="text-xs font-bold text-white">{item.title}</p>
+                <p className="text-[11px] text-slate-400 leading-relaxed">{item.desc}</p>
+              </div>
+            );
+          })}
         </div>
       </section>
 

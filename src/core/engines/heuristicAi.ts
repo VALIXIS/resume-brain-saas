@@ -105,7 +105,11 @@ export function generateCoverLetterDraft(
       : `I combine strong technical depth with clear communication to deliver high-quality outcomes.`
   }`;
 
+  const greeting = options.companyName?.trim()
+    ? `Dear Hiring Team at ${options.companyName.trim()},`
+    : 'Dear Hiring Team,';
+
   const closing = `I would welcome the opportunity to discuss how my background aligns with ${company}'s goals for the ${role} role. Thank you for your time and consideration.\n\nSincerely,\n${name}`;
 
-  return `Dear Hiring Team at ${company},\n\n${openingByTone[options.tone]}\n\n${body}\n\n${closing}`;
+  return `${greeting}\n\n${openingByTone[options.tone]}\n\n${body}\n\n${closing}`;
 }
