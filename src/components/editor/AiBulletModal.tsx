@@ -125,8 +125,8 @@ export const AiBulletModal: React.FC<AiBulletModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-in fade-in duration-150 print:hidden">
-      <div className="relative w-full max-w-3xl bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl text-slate-100 p-6">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/80 backdrop-blur-sm animate-in fade-in duration-150 print:hidden">
+      <div className="relative w-full max-w-3xl max-h-[90dvh] overflow-y-auto overscroll-contain bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl text-slate-100 p-4 sm:p-6 pb-6">
         <button
           onClick={onClose}
           className="absolute top-4 right-4 p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition"
@@ -188,9 +188,14 @@ export const AiBulletModal: React.FC<AiBulletModalProps> = ({
             </div>
 
             {isLoading ? (
-              <div className="py-6 flex items-center justify-center gap-2 text-xs text-indigo-300">
-                <div className="w-3.5 h-3.5 rounded-full border-2 border-indigo-400 border-t-transparent animate-spin" />
-                <span>Optimizing with recruiter power verbs & metrics...</span>
+              <div className="space-y-2 py-2 animate-pulse" aria-busy="true" aria-label="Generating AI enhancement">
+                <div className="h-3 bg-indigo-500/20 rounded-md w-11/12" />
+                <div className="h-3 bg-cyan-500/20 rounded-md w-4/5" />
+                <div className="h-3 bg-indigo-500/15 rounded-md w-3/4" />
+                <div className="pt-1 flex items-center gap-2 text-[11px] text-indigo-300">
+                  <div className="w-3 h-3 rounded-full border-2 border-indigo-400 border-t-transparent animate-spin" />
+                  <span>Optimizing with recruiter power verbs & metrics...</span>
+                </div>
               </div>
             ) : (
               <div className="text-xs leading-relaxed font-sans flex flex-wrap gap-x-1 gap-y-0.5">

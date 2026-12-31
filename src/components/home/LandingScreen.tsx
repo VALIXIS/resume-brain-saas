@@ -82,12 +82,15 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
           Build Recruiter-Approved Resumes That <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 via-indigo-300 to-cyan-400">Beat the ATS.</span>
         </h1>
 
-        <p className="text-sm sm:text-base text-slate-400 max-w-2xl mx-auto leading-relaxed mb-10">
+        <p className="text-sm sm:text-base text-slate-400 max-w-2xl mx-auto leading-relaxed mb-4">
           Transform your resume into a top-tier candidate profile. 7 recruiter-tested templates, real-time diagnostic scoring, power verb enhancements, and zero API bills.
+        </p>
+        <p className="text-xs text-slate-500 max-w-xl mx-auto mb-10">
+          First time testing? Drop any PDF resume, start from a blank canvas, or load our 85+ ATS Executive Sample in one click.
         </p>
 
         {/* 3 Primary Action Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 max-w-4xl mx-auto text-left mb-16">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5 max-w-4xl mx-auto text-left mb-14 items-stretch">
           {/* Action 1: Upload & Scan */}
           <div
             onDragOver={(e) => {
@@ -174,21 +177,21 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
         />
 
         {/* Quick Stats Banner */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 p-5 rounded-2xl bg-slate-900/40 border border-slate-800/80 max-w-4xl mx-auto">
-          <div>
-            <p className="text-2xl font-black text-white">98.4%</p>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-6 p-5 sm:p-6 rounded-2xl bg-slate-900/40 border border-slate-800/80 max-w-4xl mx-auto items-center">
+          <div className="text-center space-y-1">
+            <p className="text-2xl font-black text-white tabular-nums">98.4%</p>
             <p className="text-xs text-slate-400">ATS Machine Readability</p>
           </div>
-          <div>
-            <p className="text-2xl font-black text-indigo-400">7</p>
+          <div className="text-center space-y-1">
+            <p className="text-2xl font-black text-indigo-400 tabular-nums">7</p>
             <p className="text-xs text-slate-400">Recruiter-Tested Templates</p>
           </div>
-          <div>
-            <p className="text-2xl font-black text-emerald-400">300+</p>
+          <div className="text-center space-y-1">
+            <p className="text-2xl font-black text-emerald-400 tabular-nums">300+</p>
             <p className="text-xs text-slate-400">Recruiter Power Verbs</p>
           </div>
-          <div>
-            <p className="text-2xl font-black text-cyan-400">100%</p>
+          <div className="text-center space-y-1">
+            <p className="text-2xl font-black text-cyan-400 tabular-nums">100%</p>
             <p className="text-xs text-slate-400">Private & Zero-Breach</p>
           </div>
         </div>

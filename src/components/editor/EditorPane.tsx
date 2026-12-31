@@ -2,6 +2,12 @@ import React, { useState, useRef } from 'react';
 import { Resume, Experience, Education, Project, Skill, Certification, Language } from '../../core/types/resume';
 import { AiBulletModal } from './AiBulletModal';
 import {
+  validateDateRange,
+  validateEmail,
+  validatePhone,
+  validateUrl,
+} from '../../core/utils/resumeValidators';
+import {
   User,
   Briefcase,
   GraduationCap,
@@ -377,24 +383,50 @@ export const EditorPane: React.FC<EditorPaneProps> = ({ resume, onChange }) => {
 
               <div>
                 <label className="block text-xs font-medium text-slate-300 mb-1">Email Address</label>
-                <input
-                  type="email"
-                  value={resume.personalInfo.email}
-                  onChange={(e) => updatePersonalInfo('email', e.target.value)}
-                  placeholder="e.g. alex@example.com"
-                  className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-xs text-slate-100 focus:outline-none focus:border-indigo-500"
-                />
+                {(() => {
+                  const res = validateEmail(resume.personalInfo.email);
+                  return (
+                    <>
+                      <input
+                        type="email"
+                        value={resume.personalInfo.email}
+                        onChange={(e) => updatePersonalInfo('email', e.target.value)}
+                        placeholder="e.g. alex@example.com"
+                        aria-invalid={!res.valid}
+                        className={`w-full px-3 py-2 rounded-lg bg-slate-950 border text-xs text-slate-100 focus:outline-none ${
+                          res.valid
+                            ? 'border-slate-800 focus:border-indigo-500'
+                            : 'border-rose-500/70 focus:border-rose-400'
+                        }`}
+                      />
+                      {res.error && <p className="text-[11px] text-rose-400 mt-1">{res.error}</p>}
+                    </>
+                  );
+                })()}
               </div>
 
               <div>
                 <label className="block text-xs font-medium text-slate-300 mb-1">Phone Number</label>
-                <input
-                  type="tel"
-                  value={resume.personalInfo.phone}
-                  onChange={(e) => updatePersonalInfo('phone', e.target.value)}
-                  placeholder="e.g. +1 (555) 019-2834"
-                  className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-xs text-slate-100 focus:outline-none focus:border-indigo-500"
-                />
+                {(() => {
+                  const res = validatePhone(resume.personalInfo.phone);
+                  return (
+                    <>
+                      <input
+                        type="tel"
+                        value={resume.personalInfo.phone}
+                        onChange={(e) => updatePersonalInfo('phone', e.target.value)}
+                        placeholder="e.g. +1 (555) 019-2834"
+                        aria-invalid={!res.valid}
+                        className={`w-full px-3 py-2 rounded-lg bg-slate-950 border text-xs text-slate-100 focus:outline-none ${
+                          res.valid
+                            ? 'border-slate-800 focus:border-indigo-500'
+                            : 'border-rose-500/70 focus:border-rose-400'
+                        }`}
+                      />
+                      {res.error && <p className="text-[11px] text-rose-400 mt-1">{res.error}</p>}
+                    </>
+                  );
+                })()}
               </div>
 
               <div>
@@ -410,13 +442,26 @@ export const EditorPane: React.FC<EditorPaneProps> = ({ resume, onChange }) => {
 
               <div>
                 <label className="block text-xs font-medium text-slate-300 mb-1">Portfolio / Website</label>
-                <input
-                  type="url"
-                  value={resume.personalInfo.website}
-                  onChange={(e) => updatePersonalInfo('website', e.target.value)}
-                  placeholder="e.g. https://alexvance.dev"
-                  className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-xs text-slate-100 focus:outline-none focus:border-indigo-500"
-                />
+                {(() => {
+                  const res = validateUrl(resume.personalInfo.website);
+                  return (
+                    <>
+                      <input
+                        type="url"
+                        value={resume.personalInfo.website}
+                        onChange={(e) => updatePersonalInfo('website', e.target.value)}
+                        placeholder="e.g. https://alexvance.dev"
+                        aria-invalid={!res.valid}
+                        className={`w-full px-3 py-2 rounded-lg bg-slate-950 border text-xs text-slate-100 focus:outline-none ${
+                          res.valid
+                            ? 'border-slate-800 focus:border-indigo-500'
+                            : 'border-rose-500/70 focus:border-rose-400'
+                        }`}
+                      />
+                      {res.error && <p className="text-[11px] text-rose-400 mt-1">{res.error}</p>}
+                    </>
+                  );
+                })()}
               </div>
             </div>
           </div>
@@ -527,14 +572,29 @@ export const EditorPane: React.FC<EditorPaneProps> = ({ resume, onChange }) => {
                     </div>
                     <div>
                       <label className="block text-[11px] font-medium text-slate-400 mb-1">End Date</label>
-                      <input
-                        type="text"
-                        disabled={exp.isCurrent}
-                        value={exp.isCurrent ? 'Present' : exp.endDate}
-                        onChange={(e) => updateExperience(idx, { endDate: e.target.value })}
-                        placeholder="e.g. 2024"
-                        className="w-full px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-xs text-slate-100 focus:outline-none focus:border-indigo-500 disabled:opacity-50"
-                      />
+                      {(() => {
+                        const dateRes = validateDateRange(exp.startDate, exp.endDate, exp.isCurrent);
+                        return (
+                          <>
+                            <input
+                              type="text"
+                              disabled={exp.isCurrent}
+                              value={exp.isCurrent ? 'Present' : exp.endDate}
+                              onChange={(e) => updateExperience(idx, { endDate: e.target.value })}
+                              placeholder="e.g. 2024"
+                              aria-invalid={!dateRes.valid}
+                              className={`w-full px-3 py-1.5 rounded-lg bg-slate-900 border text-xs text-slate-100 focus:outline-none disabled:opacity-50 ${
+                                dateRes.valid
+                                  ? 'border-slate-800 focus:border-indigo-500'
+                                  : 'border-rose-500/70 focus:border-rose-400'
+                              }`}
+                            />
+                            {dateRes.error && (
+                              <p className="text-[11px] text-rose-400 mt-1">{dateRes.error}</p>
+                            )}
+                          </>
+                        );
+                      })()}
                     </div>
                   </div>
 
@@ -778,13 +838,28 @@ export const EditorPane: React.FC<EditorPaneProps> = ({ resume, onChange }) => {
                     </div>
                     <div>
                       <label className="block text-[11px] font-medium text-slate-400 mb-1">Project / Demo Link</label>
-                      <input
-                        type="url"
-                        value={proj.link}
-                        onChange={(e) => updateProject(idx, { link: e.target.value })}
-                        placeholder="e.g. https://github.com/..."
-                        className="w-full px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-xs text-slate-100 focus:outline-none focus:border-indigo-500"
-                      />
+                      {(() => {
+                        const urlRes = validateUrl(proj.link);
+                        return (
+                          <>
+                            <input
+                              type="url"
+                              value={proj.link}
+                              onChange={(e) => updateProject(idx, { link: e.target.value })}
+                              placeholder="e.g. https://github.com/..."
+                              aria-invalid={!urlRes.valid}
+                              className={`w-full px-3 py-1.5 rounded-lg bg-slate-900 border text-xs text-slate-100 focus:outline-none ${
+                                urlRes.valid
+                                  ? 'border-slate-800 focus:border-indigo-500'
+                                  : 'border-rose-500/70 focus:border-rose-400'
+                              }`}
+                            />
+                            {urlRes.error && (
+                              <p className="text-[11px] text-rose-400 mt-1">{urlRes.error}</p>
+                            )}
+                          </>
+                        );
+                      })()}
                     </div>
                   </div>
 

@@ -50,6 +50,16 @@ function formatTime(iso: string): string {
   });
 }
 
+function formatRelativeSync(iso: string): string {
+  const ms = Date.parse(iso);
+  if (!Number.isFinite(ms)) return 'Recently';
+  const diffSec = Math.max(0, Math.floor((Date.now() - ms) / 1000));
+  if (diffSec < 60) return 'Just now';
+  if (diffSec < 3600) return `${Math.floor(diffSec / 60)}m ago`;
+  if (diffSec < 86400) return `${Math.floor(diffSec / 3600)}h ago`;
+  return `${Math.floor(diffSec / 86400)}d ago`;
+}
+
 export const CloudResumesModal: React.FC<CloudResumesModalProps> = ({
   isOpen,
   onClose,
@@ -202,7 +212,7 @@ export const CloudResumesModal: React.FC<CloudResumesModalProps> = ({
         </div>
 
         {/* Body */}
-        <div className="flex-1 overflow-y-auto p-5 space-y-4">
+        <div className="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5 pb-8 space-y-4">
           {!user && (
             <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 text-center space-y-3">
               <Cloud className="w-8 h-8 text-indigo-400 mx-auto" />
@@ -255,8 +265,19 @@ export const CloudResumesModal: React.FC<CloudResumesModalProps> = ({
           )}
 
           {error && (
-            <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-300">
-              {error}
+            <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 flex items-center justify-between gap-3 text-xs text-rose-300">
+              <span>{error}</span>
+              {canSync && (
+                <button
+                  type="button"
+                  onClick={() => void fetchList()}
+                  disabled={loading}
+                  className="shrink-0 px-2.5 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-[11px] font-semibold text-rose-200 flex items-center gap-1 transition"
+                >
+                  <RefreshCw className={`w-3 h-3 ${loading ? 'animate-spin' : ''}`} />
+                  <span>Retry</span>
+                </button>
+              )}
             </div>
           )}
 
@@ -348,8 +369,12 @@ export const CloudResumesModal: React.FC<CloudResumesModalProps> = ({
                   <span>Loading your cloud backups...</span>
                 </div>
               ) : records.length === 0 ? (
-                <div className="p-6 rounded-xl bg-slate-950 border border-slate-800 text-center text-xs text-slate-400">
-                  No resumes in cloud storage yet. Click <strong>Save Current Resume to Cloud</strong> above.
+                <div className="p-6 rounded-xl bg-slate-950 border border-slate-800 text-center space-y-2">
+                  <Cloud className="w-7 h-7 text-slate-600 mx-auto" />
+                  <p className="text-xs font-semibold text-slate-200">No cloud resumes saved yet</p>
+                  <p className="text-[11px] text-slate-400 leading-relaxed">
+                    Click <strong>Save Current Resume to Cloud</strong> above to create your first cross-device backup.
+                  </p>
                 </div>
               ) : (
                 <div className="space-y-2.5">
@@ -370,21 +395,36 @@ export const CloudResumesModal: React.FC<CloudResumesModalProps> = ({
                       >
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
-                            <div className="flex items-center gap-2">
+                            <div className="flex items-center gap-1.5 flex-wrap">
                               <p className="text-xs font-bold text-white truncate">{title}</p>
                               {isActive && (
-                                <span className="px-1.5 py-0.5 rounded bg-indigo-500/20 text-[10px] font-semibold text-indigo-300">
+                                <span className="px-1.5 py-0.5 rounded-full bg-indigo-500/20 border border-indigo-500/30 text-[10px] font-semibold text-indigo-300">
                                   Active
                                 </span>
                               )}
-                              {rec.isDeviceEncrypted && (
-                                <span className="px-1.5 py-0.5 rounded bg-slate-800 text-[10px] text-slate-300">
+                              {rec.isDeviceEncrypted ? (
+                                <span className="px-1.5 py-0.5 rounded-full bg-slate-800 border border-slate-700 text-[10px] text-slate-300">
                                   Mobile Key
+                                </span>
+                              ) : (
+                                <span
+                                  className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-medium border ${
+                                    isOnline
+                                      ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/25'
+                                      : 'bg-amber-500/10 text-amber-300 border-amber-500/25'
+                                  }`}
+                                >
+                                  <span
+                                    className={`w-1.5 h-1.5 rounded-full ${
+                                      isOnline ? 'bg-emerald-400' : 'bg-amber-400'
+                                    }`}
+                                  />
+                                  {isOnline ? 'Synced' : 'Cached'}
                                 </span>
                               )}
                             </div>
                             <p className="text-[11px] text-slate-400 mt-1">
-                              Updated {formatTime(rec.updatedAt)}
+                              Last synced {formatRelativeSync(rec.updatedAt)} ({formatTime(rec.updatedAt)})
                               {rec.resume?.templateId ? ` • ${rec.resume.templateId.replace(/_/g, ' ')}` : ''}
                             </p>
                           </div>

@@ -24,6 +24,7 @@ import {
   RefreshCw,
   Sparkles,
   User as UserIcon,
+  WifiOff,
   X,
 } from 'lucide-react';
 
@@ -52,6 +53,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   if (!isOpen) return null;
 
   const configured = isFirebaseConfigured();
+  const isOnline = typeof navigator !== 'undefined' ? navigator.onLine : true;
   const isUnverifiedEmailUser =
     Boolean(currentUser) &&
     !currentUser?.emailVerified &&
@@ -164,11 +166,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4 print:hidden"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-sm p-3 sm:p-4 overflow-y-auto print:hidden"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md rounded-2xl bg-slate-900 border border-slate-800 shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150"
+        className="w-full max-w-md max-h-[90dvh] overflow-y-auto overscroll-contain rounded-2xl bg-slate-900 border border-slate-800 shadow-2xl animate-in fade-in zoom-in-95 duration-150 my-auto"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -208,9 +210,25 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             </div>
           )}
 
+          {!isOnline && (
+            <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-300 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <WifiOff className="w-4 h-4 shrink-0" />
+                <span>You appear to be offline. Reconnect to sign in or sync.</span>
+              </div>
+            </div>
+          )}
+
           {error && (
-            <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-300">
-              {error}
+            <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-300 flex items-center justify-between gap-3">
+              <span>{error}</span>
+              <button
+                type="button"
+                onClick={() => setError(null)}
+                className="shrink-0 px-2.5 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-[11px] font-semibold text-rose-200 transition"
+              >
+                Dismiss
+              </button>
             </div>
           )}
 

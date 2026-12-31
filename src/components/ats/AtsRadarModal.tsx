@@ -1,19 +1,41 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { AtsResult, AtsRecommendation } from '../../core/types/resume';
-import { X, CheckCircle2, AlertTriangle, AlertCircle, Sparkles, TrendingUp } from 'lucide-react';
+import {
+  AtsHistoryEntry,
+  getScoreTrendDelta,
+  recordAnalysisSnapshot,
+} from '../../core/services/analysisHistoryService';
+import { X, CheckCircle2, AlertTriangle, AlertCircle, Sparkles, TrendingUp, TrendingDown, Minus } from 'lucide-react';
 import confetti from 'canvas-confetti';
 
 interface AtsRadarModalProps {
   isOpen: boolean;
   onClose: () => void;
+  resumeId?: string;
   atsResult: AtsResult;
   onApplyFix?: (rec: AtsRecommendation) => void;
 }
 
-export const AtsRadarModal: React.FC<AtsRadarModalProps> = ({ isOpen, onClose, atsResult, onApplyFix }) => {
+export const AtsRadarModal: React.FC<AtsRadarModalProps> = ({
+  isOpen,
+  onClose,
+  resumeId = 'default',
+  atsResult,
+  onApplyFix,
+}) => {
+  const [history, setHistory] = useState<AtsHistoryEntry[]>([]);
+
+  useEffect(() => {
+    if (isOpen) {
+      const updated = recordAnalysisSnapshot(resumeId, atsResult);
+      setHistory(updated);
+    }
+  }, [isOpen, resumeId, atsResult]);
+
   if (!isOpen) return null;
 
   const { overallScore, grade, dimensions, recommendations, detectedPowerVerbs, metricsCount, wordCount } = atsResult;
+  const trendDelta = getScoreTrendDelta(history);
 
   const triggerConfetti = () => {
     confetti({
@@ -31,8 +53,8 @@ export const AtsRadarModal: React.FC<AtsRadarModalProps> = ({ isOpen, onClose, a
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="relative w-full max-w-3xl max-h-[90vh] overflow-y-auto bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl text-slate-100 p-6 sm:p-8">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/80 backdrop-blur-sm animate-in fade-in duration-200 print:hidden">
+      <div className="relative w-full max-w-3xl max-h-[90dvh] overflow-y-auto overscroll-contain bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl text-slate-100 p-4 sm:p-8 pb-8">
         {/* Close Button */}
         <button
           onClick={onClose}
@@ -63,11 +85,31 @@ export const AtsRadarModal: React.FC<AtsRadarModalProps> = ({ isOpen, onClose, a
               <span className="text-3xl font-extrabold">{overallScore}</span>
               <span className="text-[10px] uppercase font-bold tracking-wider">ATS Score</span>
             </div>
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1.5 flex-wrap justify-center">
               <span className="text-xs text-slate-400">Recruiter Grade:</span>
               <span className="text-xs font-bold text-emerald-400 px-2 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/20">
                 {grade}
               </span>
+              {trendDelta !== null && (
+                <span
+                  className={`inline-flex items-center gap-0.5 text-[10px] font-bold px-1.5 py-0.5 rounded border ${
+                    trendDelta > 0
+                      ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/25'
+                      : trendDelta < 0
+                      ? 'bg-rose-500/10 text-rose-300 border-rose-500/25'
+                      : 'bg-slate-800 text-slate-300 border-slate-700'
+                  }`}
+                >
+                  {trendDelta > 0 ? (
+                    <TrendingUp className="w-2.5 h-2.5" />
+                  ) : trendDelta < 0 ? (
+                    <TrendingDown className="w-2.5 h-2.5" />
+                  ) : (
+                    <Minus className="w-2.5 h-2.5" />
+                  )}
+                  {trendDelta > 0 ? `+${trendDelta}` : trendDelta === 0 ? '0' : trendDelta} pts
+                </span>
+              )}
             </div>
             {overallScore >= 85 && (
               <button
@@ -102,6 +144,63 @@ export const AtsRadarModal: React.FC<AtsRadarModalProps> = ({ isOpen, onClose, a
             </div>
           </div>
         </div>
+
+        {/* ATS Score Trend History Chart */}
+        {history.length >= 2 && (
+          <div className="mb-6 p-4 rounded-xl bg-slate-950/70 border border-slate-800">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                ATS Score History ({history.length} scans)
+              </span>
+              <span className="text-[11px] font-mono text-indigo-300">
+                Latest: {history[history.length - 1].overallScore}/100
+              </span>
+            </div>
+            <svg viewBox="0 0 320 64" className="w-full h-16 overflow-visible" role="img" aria-label="ATS score trend chart">
+              <defs>
+                <linearGradient id="atsTrendFill" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#6366f1" stopOpacity="0.35" />
+                  <stop offset="100%" stopColor="#6366f1" stopOpacity="0" />
+                </linearGradient>
+              </defs>
+              {(() => {
+                const width = 320;
+                const height = 52;
+                const padX = 10;
+                const padY = 6;
+                const pts = history.map((entry, i) => {
+                  const x = padX + (i / Math.max(1, history.length - 1)) * (width - padX * 2);
+                  const y = padY + (1 - Math.max(0, Math.min(100, entry.overallScore)) / 100) * (height - padY * 2);
+                  return { x, y, score: entry.overallScore };
+                });
+                const polyline = pts.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+                const area = `${padX},${height} ${polyline} ${pts[pts.length - 1].x.toFixed(1)},${height}`;
+                return (
+                  <>
+                    <polygon points={area} fill="url(#atsTrendFill)" />
+                    <polyline
+                      fill="none"
+                      stroke="#818cf8"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      points={polyline}
+                    />
+                    {pts.map((p, idx) => (
+                      <circle
+                        key={idx}
+                        cx={p.x}
+                        cy={p.y}
+                        r={idx === pts.length - 1 ? 3.5 : 2.5}
+                        fill={idx === pts.length - 1 ? '#22d3ee' : '#818cf8'}
+                      />
+                    ))}
+                  </>
+                );
+              })()}
+            </svg>
+          </div>
+        )}
 
         {/* 4 Dimension Bars */}
         <div className="mb-6 space-y-3">

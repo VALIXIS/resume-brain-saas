@@ -40,6 +40,7 @@ interface HeaderProps {
   user: User | null;
   isOnline: boolean;
   syncStatus: CloudSyncStatus;
+  localSaveStatus?: 'saved' | 'saving';
   onOpenRadar: () => void;
   onOpenJobMatcher: () => void;
   onOpenCloudResumes: () => void;
@@ -55,6 +56,7 @@ export const Header: React.FC<HeaderProps> = ({
   user,
   isOnline,
   syncStatus,
+  localSaveStatus = 'saved',
   onOpenRadar,
   onOpenJobMatcher,
   onOpenCloudResumes,
@@ -169,6 +171,21 @@ export const Header: React.FC<HeaderProps> = ({
           <Home className="w-3.5 h-3.5" />
           <span>Home</span>
         </button>
+        <span
+          className={`hidden xl:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium border ${
+            localSaveStatus === 'saving'
+              ? 'bg-indigo-500/10 text-indigo-300 border-indigo-500/20'
+              : 'bg-slate-900 text-slate-400 border-slate-800'
+          }`}
+          title="800ms debounced local auto-save"
+        >
+          <span
+            className={`w-1.5 h-1.5 rounded-full ${
+              localSaveStatus === 'saving' ? 'bg-indigo-400 animate-pulse' : 'bg-emerald-400'
+            }`}
+          />
+          {localSaveStatus === 'saving' ? 'Saving...' : 'Saved'}
+        </span>
       </div>
 
       {/* Action Center */}

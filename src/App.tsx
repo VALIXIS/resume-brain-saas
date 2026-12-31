@@ -35,7 +35,7 @@ import { AtsRadarModal } from './components/ats/AtsRadarModal';
 import { JobMatcherModal } from './components/ats/JobMatcherModal';
 import { AuthModal } from './components/auth/AuthModal';
 import { CloudResumesModal } from './components/cloud/CloudResumesModal';
-import { Edit3, Eye } from 'lucide-react';
+import { Edit3, Eye, WifiOff, RefreshCw } from 'lucide-react';
 
 export function App() {
   const [currentScreen, setCurrentScreen] = useState<'landing' | 'scanning' | 'workspace'>('landing');
@@ -54,7 +54,9 @@ export function App() {
     typeof navigator !== 'undefined' ? navigator.onLine : true,
   );
   const [syncStatus, setSyncStatus] = useState<CloudSyncStatus>('idle');
+  const [localSaveStatus, setLocalSaveStatus] = useState<'saved' | 'saving'>('saved');
   const skipNextAutoSyncRef = useRef(true);
+  const skipNextLocalSaveRef = useRef(true);
 
   useEffect(() => {
     return onAuthChange((u) => {
@@ -81,9 +83,27 @@ export function App() {
     };
   }, []);
 
-  // Auto-save active resume to localStorage
+  // 800ms debounced auto-save to localStorage (retains cursor position during typing)
   useEffect(() => {
-    saveResume(resume);
+    if (skipNextLocalSaveRef.current) {
+      skipNextLocalSaveRef.current = false;
+      return;
+    }
+    setLocalSaveStatus('saving');
+    const timer = window.setTimeout(() => {
+      saveResume(resume);
+      setLocalSaveStatus('saved');
+    }, 800);
+    return () => window.clearTimeout(timer);
+  }, [resume]);
+
+  // Flush unsaved draft on page unload
+  useEffect(() => {
+    const handleBeforeUnload = () => {
+      saveResume(resume);
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
   }, [resume]);
 
   // Flush offline cloud queue when online and verified
@@ -297,6 +317,7 @@ export function App() {
         user={user}
         isOnline={isOnline}
         syncStatus={syncStatus}
+        localSaveStatus={localSaveStatus}
         onOpenRadar={() => setIsRadarOpen(true)}
         onOpenJobMatcher={() => setIsJobMatcherOpen(true)}
         onOpenCloudResumes={() => setIsCloudOpen(true)}
@@ -305,6 +326,39 @@ export function App() {
         onGoHome={() => setCurrentScreen('landing')}
         onUploadFile={handleUploadResumeFile}
       />
+
+      {/* Offline / Sync Retry Banner */}
+      {(!isOnline || syncStatus === 'error') && (
+        <div className="px-4 py-1.5 bg-amber-500/10 border-b border-amber-500/30 text-xs text-amber-200 flex items-center justify-between gap-3 shrink-0 print:hidden">
+          <div className="flex items-center gap-2">
+            <WifiOff className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+            <span>
+              {!isOnline
+                ? 'Offline mode active — your edits are saved locally and queued for cloud sync.'
+                : 'Cloud sync timed out or failed — your local draft is safe.'}
+            </span>
+          </div>
+          {isOnline && syncStatus === 'error' && user && isUserVerifiedForSync(user) && (
+            <button
+              type="button"
+              onClick={async () => {
+                setSyncStatus('syncing');
+                try {
+                  await uploadResumeToCloud(resume);
+                  removePendingCloudSync(resume.id);
+                  setSyncStatus('synced');
+                } catch {
+                  setSyncStatus('error');
+                }
+              }}
+              className="shrink-0 px-2.5 py-0.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-[11px] font-semibold text-amber-100 flex items-center gap-1 transition"
+            >
+              <RefreshCw className="w-3 h-3" />
+              <span>Retry Sync</span>
+            </button>
+          )}
+        </div>
+      )}
 
       {/* Mobile Tab Switcher */}
       <div className="lg:hidden flex border-b border-slate-800 bg-slate-950 px-4 py-2 shrink-0 print:hidden">
@@ -343,6 +397,7 @@ export function App() {
       <AtsRadarModal
         isOpen={isRadarOpen}
         onClose={() => setIsRadarOpen(false)}
+        resumeId={resume.id}
         atsResult={atsResult}
         onApplyFix={handleApplyFix}
       />

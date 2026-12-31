@@ -69,6 +69,18 @@ export const ScanningScreen: React.FC<ScanningScreenProps> = ({
   const activeStageLabel =
     extractionProgress?.stage || SCAN_STEPS[currentStepIndex]?.label || SCAN_STEPS[0].label;
 
+  const isStructuringStage =
+    Boolean(
+      extractionProgress?.stage?.toLowerCase().includes('structuring') ||
+        extractionProgress?.stage?.toLowerCase().includes('heuristic'),
+    ) || currentStepIndex >= 2;
+  const isReadyStage = Boolean(isReady && progress >= 95);
+  const pipelineStages = [
+    { key: 'extract', label: 'Extracting text', done: isStructuringStage || isReadyStage, active: !isStructuringStage && !isReadyStage },
+    { key: 'structure', label: 'Structuring with AI', done: isReadyStage, active: isStructuringStage && !isReadyStage },
+    { key: 'ready', label: 'Ready', done: isReadyStage && progress === 100, active: isReadyStage && progress < 100 },
+  ];
+
   return (
     <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-slate-950 text-slate-100 p-6 overflow-hidden">
       {/* Background Decorative Ambient Gradients */}
@@ -117,6 +129,37 @@ export const ScanningScreen: React.FC<ScanningScreenProps> = ({
               <span>Offline Heuristic Parser</span>
             </div>
           )}
+        </div>
+
+        {/* 3-Step Pipeline Stepper */}
+        <div className="flex items-center justify-center gap-1.5 text-[11px] font-semibold pb-1">
+          {pipelineStages.map((stage, idx) => (
+            <React.Fragment key={stage.key}>
+              <span
+                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full border transition ${
+                  stage.done
+                    ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300'
+                    : stage.active
+                    ? 'bg-indigo-500/20 border-indigo-400/50 text-white'
+                    : 'bg-slate-900 border-slate-800 text-slate-500'
+                }`}
+              >
+                {stage.done ? (
+                  <CheckCircle2 className="w-3 h-3 text-emerald-400" />
+                ) : (
+                  <span
+                    className={`w-1.5 h-1.5 rounded-full ${
+                      stage.active ? 'bg-cyan-400 animate-pulse' : 'bg-slate-600'
+                    }`}
+                  />
+                )}
+                {stage.label}
+              </span>
+              {idx < pipelineStages.length - 1 && (
+                <span className="text-slate-600">→</span>
+              )}
+            </React.Fragment>
+          ))}
         </div>
 
         {/* Active Stage Label */}
