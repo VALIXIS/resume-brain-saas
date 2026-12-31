@@ -35,4 +35,21 @@ describe('creditsService (Days 22-25)', () => {
     expect(empty.allowed).toBe(false);
     expect(empty.remaining).toBe(0);
   });
+
+  it('enforces idempotency so the same paymentId is never credited twice', () => {
+    const first = addCreditsWithReceipt(1, 50, 'Single Resume Output', {
+      paymentId: 'pay_unique_123',
+      orderId: 'order_123',
+    });
+    expect(first.duplicate).toBeUndefined();
+    expect(first.credits).toBe(DEFAULT_STARTER_CREDITS + 1);
+
+    const second = addCreditsWithReceipt(1, 50, 'Single Resume Output', {
+      paymentId: 'pay_unique_123',
+      orderId: 'order_123',
+    });
+    expect(second.duplicate).toBe(true);
+    expect(second.credits).toBe(DEFAULT_STARTER_CREDITS + 1);
+    expect(getPurchaseReceipts()).toHaveLength(1);
+  });
 });

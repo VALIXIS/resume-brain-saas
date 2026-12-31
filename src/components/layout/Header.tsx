@@ -51,6 +51,7 @@ interface HeaderProps {
   theme?: 'dark' | 'light';
   onToggleTheme?: () => void;
   exportCredits?: number;
+  onExportPdf?: () => void;
   onOpenPricing?: () => void;
   onOpenRadar: () => void;
   onOpenJobMatcher: () => void;
@@ -75,6 +76,7 @@ export const Header: React.FC<HeaderProps> = ({
   theme = 'dark',
   onToggleTheme,
   exportCredits,
+  onExportPdf,
   onOpenPricing,
   onOpenRadar,
   onOpenJobMatcher,
@@ -94,6 +96,10 @@ export const Header: React.FC<HeaderProps> = ({
   const scanInputRef = useRef<HTMLInputElement>(null);
 
   const handleExportPdf = () => {
+    if (onExportPdf) {
+      onExportPdf();
+      return;
+    }
     exportResumeToPdf(resume.personalInfo.fullName || 'Resume');
     void logWebUsage('pdf_export', { template: resume.templateId });
   };
@@ -345,6 +351,18 @@ export const Header: React.FC<HeaderProps> = ({
                 >
                   <Cloud className="w-4 h-4 text-indigo-400" /> My Cloud Resumes
                 </button>
+
+                {onOpenPricing && (
+                  <button
+                    onClick={() => {
+                      setShowAccountMenu(false);
+                      onOpenPricing();
+                    }}
+                    className="w-full text-left px-3 py-2 rounded-lg text-xs text-emerald-300 hover:bg-slate-800 transition flex items-center gap-2"
+                  >
+                    <CreditCard className="w-4 h-4 text-emerald-400" /> My Credits & Receipts ({exportCredits ?? 0})
+                  </button>
+                )}
 
                 <button
                   onClick={() => void handleSignOut()}

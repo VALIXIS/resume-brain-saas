@@ -42,7 +42,12 @@ import { AiSettingsModal } from './components/ai/AiSettingsModal';
 import { PricingModal } from './components/monetization/PricingModal';
 import { ToastBanner, ToastItem } from './components/common/ToastBanner';
 import { useTheme } from './core/hooks/useTheme';
-import { getAvailableCredits } from './core/services/creditsService';
+import {
+  consumeExportCredit,
+  getAvailableCredits,
+} from './core/services/creditsService';
+import { exportResumeToPdf } from './core/services/pdfService';
+import { logWebUsage } from './core/services/firebaseService';
 import { Edit3, Eye, WifiOff, RefreshCw } from 'lucide-react';
 
 export function App() {
@@ -55,6 +60,7 @@ export function App() {
   const [isTranslatorOpen, setIsTranslatorOpen] = useState(false);
   const [isAiSettingsOpen, setIsAiSettingsOpen] = useState(false);
   const [isPricingOpen, setIsPricingOpen] = useState(false);
+  const [emptyCreditPrompt, setEmptyCreditPrompt] = useState(false);
   const [exportCredits, setExportCredits] = useState<number>(getAvailableCredits);
   const [toast, setToast] = useState<ToastItem | null>(null);
   const { theme, toggleTheme } = useTheme();
@@ -324,6 +330,23 @@ export function App() {
     }
   };
 
+  const handleGatedExportPdf = () => {
+    const result = consumeExportCredit();
+    if (!result.allowed) {
+      setEmptyCreditPrompt(true);
+      setIsPricingOpen(true);
+      return;
+    }
+    setExportCredits(result.remaining);
+    exportResumeToPdf(resume.personalInfo.fullName || 'Resume');
+    void logWebUsage('pdf_export', { template: resume.templateId, remainingCredits: result.remaining });
+    setToast({
+      id: String(Date.now()),
+      message: `PDF export ready (${result.remaining} export credit${result.remaining === 1 ? '' : 's'} remaining).`,
+      variant: 'success',
+    });
+  };
+
   // Screen 1: High-Converting SaaS Landing Page
   if (currentScreen === 'landing') {
     return (
@@ -369,7 +392,11 @@ export function App() {
         theme={theme}
         onToggleTheme={toggleTheme}
         exportCredits={exportCredits}
-        onOpenPricing={() => setIsPricingOpen(true)}
+        onExportPdf={handleGatedExportPdf}
+        onOpenPricing={() => {
+          setEmptyCreditPrompt(false);
+          setIsPricingOpen(true);
+        }}
         onOpenRadar={() => setIsRadarOpen(true)}
         onOpenJobMatcher={() => setIsJobMatcherOpen(true)}
         onOpenCoverLetter={() => setIsCoverLetterOpen(true)}
@@ -555,9 +582,17 @@ export function App() {
       {/* Export Credits & ₹50 Pricing Modal */}
       <PricingModal
         isOpen={isPricingOpen}
-        onClose={() => setIsPricingOpen(false)}
+        onClose={() => {
+          setIsPricingOpen(false);
+          setEmptyCreditPrompt(false);
+        }}
+        emptyCreditPrompt={emptyCreditPrompt}
+        onFreeWatermarkExport={() => {
+          exportResumeToPdf(`${resume.personalInfo.fullName || 'Resume'} (Preview)`);
+        }}
         onCreditsUpdated={(c) => {
           setExportCredits(c);
+          setEmptyCreditPrompt(false);
           setToast({
             id: String(Date.now()),
             message: `Export credits updated (${c} available).`,

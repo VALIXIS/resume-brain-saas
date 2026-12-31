@@ -2,19 +2,25 @@ import React, { useState } from 'react';
 import {
   addCreditsWithReceipt,
   BillingState,
+  createRazorpayOrder,
   getAvailableCredits,
   getPurchaseReceipts,
+  loadRazorpayCheckoutScript,
   PRICE_PER_RESUME_INR,
   PurchaseReceipt,
+  verifyRazorpayPayment,
 } from '../../core/services/creditsService';
+import { LegalModal, LegalTab } from '../legal/LegalModal';
 import {
   AlertTriangle,
   CheckCircle2,
   Clock,
   CreditCard,
   HelpCircle,
+  Printer,
   Receipt,
   RefreshCw,
+  ShieldCheck,
   Sparkles,
   X,
 } from 'lucide-react';
@@ -23,12 +29,16 @@ interface PricingModalProps {
   isOpen: boolean;
   onClose: () => void;
   onCreditsUpdated?: (credits: number) => void;
+  onFreeWatermarkExport?: () => void;
+  emptyCreditPrompt?: boolean;
 }
 
 export const PricingModal: React.FC<PricingModalProps> = ({
   isOpen,
   onClose,
   onCreditsUpdated,
+  onFreeWatermarkExport,
+  emptyCreditPrompt = false,
 }) => {
   const [credits, setCredits] = useState<number>(getAvailableCredits);
   const [receipts, setReceipts] = useState<PurchaseReceipt[]>(getPurchaseReceipts);
@@ -39,23 +49,80 @@ export const PricingModal: React.FC<PricingModalProps> = ({
     amount: PRICE_PER_RESUME_INR,
   });
   const [showSupport, setShowSupport] = useState(false);
+  const [legalTab, setLegalTab] = useState<LegalTab | null>(null);
 
   if (!isOpen) return null;
 
-  const handleCheckout = (pack: { name: string; credits: number; amount: number }) => {
+  const handleCheckout = async (pack: { name: string; credits: number; amount: number }) => {
     setSelectedPack(pack);
     setBillingState('processing');
-    window.setTimeout(() => {
+
+    try {
+      const order = await createRazorpayOrder(pack.credits);
+
+      if (order.mode === 'razorpay' && order.orderId && order.keyId) {
+        const sdkLoaded = await loadRazorpayCheckoutScript();
+        const RazorpayCtor = (window as unknown as { Razorpay?: new (opts: Record<string, unknown>) => { open: () => void } }).Razorpay;
+
+        if (sdkLoaded && RazorpayCtor) {
+          const rzp = new RazorpayCtor({
+            key: order.keyId,
+            amount: order.amountPaise,
+            currency: order.currency,
+            name: 'Resume Brain',
+            description: pack.name,
+            order_id: order.orderId,
+            theme: { color: '#4f46e5' },
+            modal: {
+              ondismiss: () => setBillingState('cancelled'),
+            },
+            handler: async (response: {
+              razorpay_order_id: string;
+              razorpay_payment_id: string;
+              razorpay_signature: string;
+            }) => {
+              try {
+                const verify = await verifyRazorpayPayment({
+                  ...response,
+                  credits: pack.credits,
+                });
+                if (!verify.verified) {
+                  setBillingState('failed');
+                  return;
+                }
+                const res = addCreditsWithReceipt(pack.credits, pack.amount, pack.name, {
+                  paymentId: response.razorpay_payment_id,
+                  orderId: response.razorpay_order_id,
+                });
+                setCredits(res.credits);
+                setReceipts(getPurchaseReceipts());
+                onCreditsUpdated?.(res.credits);
+                setBillingState('success');
+              } catch {
+                setBillingState('pending');
+              }
+            },
+          });
+          rzp.open();
+          return;
+        }
+      }
+
+      // Test-mode / offline-safe fallback when Razorpay live/test keys aren't active on backend yet
       if (typeof navigator !== 'undefined' && !navigator.onLine) {
         setBillingState('failed');
         return;
       }
-      const res = addCreditsWithReceipt(pack.credits, pack.amount, pack.name);
+      const res = addCreditsWithReceipt(pack.credits, pack.amount, pack.name, {
+        paymentId: `test_pay_${Date.now()}`,
+      });
       setCredits(res.credits);
       setReceipts(getPurchaseReceipts());
       onCreditsUpdated?.(res.credits);
       setBillingState('success');
-    }, 500);
+    } catch {
+      setBillingState('failed');
+    }
   };
 
   return (
@@ -83,7 +150,7 @@ export const PricingModal: React.FC<PricingModalProps> = ({
               <CreditCard className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-lg font-bold text-white">Export Credits & Pricing</h2>
+              <h2 className="text-lg font-bold text-white">Export Credits & Receipts</h2>
               <p className="text-xs text-slate-400">
                 Pay only ₹{PRICE_PER_RESUME_INR} per Resume Output — zero recurring subscriptions
               </p>
@@ -96,7 +163,32 @@ export const PricingModal: React.FC<PricingModalProps> = ({
           </div>
         </div>
 
-        {/* Billing Status Banners (Success / Pending / Failed / Cancelled) */}
+        {/* Empty Credit Gate Prompt (Day 24) */}
+        {emptyCreditPrompt && credits === 0 && (
+          <div className="mb-4 p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 flex flex-wrap items-center justify-between gap-3 text-xs text-amber-200">
+            <div>
+              <p className="font-bold text-amber-300">0 Export Credits Remaining</p>
+              <p className="text-slate-300 mt-0.5">
+                Add 1 credit for ₹{PRICE_PER_RESUME_INR} to export a clean, unwatermarked ATS PDF, or preview with a watermark.
+              </p>
+            </div>
+            {onFreeWatermarkExport && (
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onFreeWatermarkExport();
+                }}
+                className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white flex items-center gap-1.5 transition"
+              >
+                <Printer className="w-3.5 h-3.5" />
+                <span>Free Preview Print</span>
+              </button>
+            )}
+          </div>
+        )}
+
+        {/* Billing Status Banners */}
         {billingState === 'success' && (
           <div className="mb-4 p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-between gap-3 text-xs text-emerald-300">
             <div className="flex items-center gap-2">
@@ -122,12 +214,12 @@ export const PricingModal: React.FC<PricingModalProps> = ({
               <span>Payment Pending Confirmation</span>
             </div>
             <p className="text-slate-300">
-              Your payment for {selectedPack.name} is still confirming. Click below to re-check or contact support if debited.
+              Your payment for {selectedPack.name} is still confirming. Click below to retry or contact support if debited.
             </p>
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={() => handleCheckout(selectedPack)}
+                onClick={() => void handleCheckout(selectedPack)}
                 className="px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 font-semibold flex items-center gap-1"
               >
                 <RefreshCw className="w-3 h-3" /> Check Status
@@ -159,7 +251,7 @@ export const PricingModal: React.FC<PricingModalProps> = ({
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={() => handleCheckout(selectedPack)}
+                onClick={() => void handleCheckout(selectedPack)}
                 className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-semibold flex items-center gap-1"
               >
                 <RefreshCw className="w-3 h-3" /> Retry Payment
@@ -197,7 +289,7 @@ export const PricingModal: React.FC<PricingModalProps> = ({
               type="button"
               disabled={billingState === 'processing'}
               onClick={() =>
-                handleCheckout({
+                void handleCheckout({
                   name: 'Single Resume Output',
                   credits: 1,
                   amount: PRICE_PER_RESUME_INR,
@@ -229,7 +321,7 @@ export const PricingModal: React.FC<PricingModalProps> = ({
               type="button"
               disabled={billingState === 'processing'}
               onClick={() =>
-                handleCheckout({
+                void handleCheckout({
                   name: '5 Resume Pack',
                   credits: 5,
                   amount: 200,
@@ -285,6 +377,7 @@ export const PricingModal: React.FC<PricingModalProps> = ({
                     <p className="font-semibold text-white">{r.packName}</p>
                     <p className="text-[10px] text-slate-400">
                       {new Date(r.createdAt).toLocaleString()} • +{r.creditsAdded} credit(s)
+                      {r.paymentId ? ` • ${r.paymentId}` : ''}
                     </p>
                   </div>
                   <div className="text-right">
@@ -296,7 +389,33 @@ export const PricingModal: React.FC<PricingModalProps> = ({
             </div>
           )}
         </div>
+
+        {/* Compliance Footer (Day 27) */}
+        <div className="mt-5 pt-3 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
+          <span className="inline-flex items-center gap-1">
+            <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+            Secured by Razorpay UPI, Cards & Netbanking
+          </span>
+          <div className="flex items-center gap-3">
+            <button type="button" onClick={() => setLegalTab('terms')} className="hover:text-white underline">
+              Terms
+            </button>
+            <button type="button" onClick={() => setLegalTab('refund')} className="hover:text-white underline">
+              Refund Policy
+            </button>
+            <button type="button" onClick={() => setLegalTab('privacy')} className="hover:text-white underline">
+              Privacy
+            </button>
+          </div>
+        </div>
       </div>
+
+      <LegalModal
+        isOpen={legalTab !== null}
+        activeTab={legalTab ?? 'terms'}
+        onSelectTab={setLegalTab}
+        onClose={() => setLegalTab(null)}
+      />
     </div>
   );
 };

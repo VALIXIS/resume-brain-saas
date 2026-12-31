@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { Logo } from '../common/Logo';
 import { ALL_TEMPLATES, TemplateRenderer } from '../templates/TemplateRenderer';
+import { LegalModal, LegalTab } from '../legal/LegalModal';
 import { SAMPLE_RESUME } from '../../core/constants/sampleResume';
 import { TemplateId } from '../../core/types/resume';
 import {
@@ -35,6 +36,7 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [previewTemplateId, setPreviewTemplateId] = useState<TemplateId>('modern_classic');
+  const [legalTab, setLegalTab] = useState<LegalTab | null>(null);
 
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
@@ -474,11 +476,26 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
       <footer className="mt-auto px-6 sm:px-12 py-8 border-t border-slate-900 bg-slate-950 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
         <Logo size="sm" showTagline={false} />
         <p>© 2026 VALIXIS CORE • Resume Brain. All rights reserved.</p>
-        <div className="flex items-center gap-4">
-          <a href="https://resumebrain.valixis.tech" className="hover:text-slate-200">resumebrain.valixis.tech</a>
+        <div className="flex flex-wrap items-center gap-4">
+          <button type="button" onClick={() => setLegalTab('terms')} className="hover:text-slate-200 underline">
+            Terms
+          </button>
+          <button type="button" onClick={() => setLegalTab('refund')} className="hover:text-slate-200 underline">
+            Refund Policy
+          </button>
+          <button type="button" onClick={() => setLegalTab('privacy')} className="hover:text-slate-200 underline">
+            Privacy
+          </button>
           <a href="https://github.com/VALIXIS/resume-brain-saas" target="_blank" rel="noreferrer" className="hover:text-slate-200">GitHub</a>
         </div>
       </footer>
+
+      <LegalModal
+        isOpen={legalTab !== null}
+        activeTab={legalTab ?? 'terms'}
+        onSelectTab={setLegalTab}
+        onClose={() => setLegalTab(null)}
+      />
     </div>
   );
 };
