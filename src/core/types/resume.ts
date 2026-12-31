@@ -69,11 +69,12 @@ export interface CustomSection {
   id: string;
   title: string;
   items: string[];
+  order?: number;
 }
 
 export interface SocialLink {
   id: string;
-  platform: 'LinkedIn' | 'GitHub' | 'Portfolio' | 'Twitter' | 'LeetCode' | 'Other';
+  platform: 'LinkedIn' | 'GitHub' | 'Portfolio' | 'Twitter' | 'LeetCode' | 'Other' | string;
   url: string;
 }
 
@@ -86,7 +87,10 @@ export type TemplateId =
   | 'academic_cv'
   | 'creative_professional';
 
+export const CURRENT_RESUME_SCHEMA_VERSION = 1;
+
 export interface Resume {
+  schemaVersion?: number;
   id: string;
   title: string;
   templateId: TemplateId;

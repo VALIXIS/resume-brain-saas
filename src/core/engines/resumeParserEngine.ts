@@ -53,18 +53,34 @@ export function sanitizeExtractedText(input: string): string {
   );
 }
 
+export interface PdfExtractionProgress {
+  page: number;
+  totalPages: number;
+  stage: string;
+}
+
 /**
  * Extracts plain text from an uploaded PDF file with 2D coordinate layout reconstruction.
- * Groups text items into physical lines based on Y-coordinates and uses X-gap awareness
- * to avoid split words or garbled symbols.
+ * Handles multi-page PDFs cleanly, strips repeated page-number footers, and emits step-by-step progress.
  */
-export async function extractTextFromPdf(file: File): Promise<string> {
+export async function extractTextFromPdf(
+  file: File,
+  onProgress?: (progress: PdfExtractionProgress) => void,
+): Promise<string> {
   const arrayBuffer = await file.arrayBuffer();
+  onProgress?.({ page: 0, totalPages: 1, stage: 'Loading PDF document layers...' });
   const loadingTask = pdfjsLib.getDocument({ data: arrayBuffer });
   const pdfDoc = await loadingTask.promise;
+  const totalPages = pdfDoc.numPages;
   let fullText = '';
 
-  for (let i = 1; i <= pdfDoc.numPages; i++) {
+  for (let i = 1; i <= totalPages; i++) {
+    onProgress?.({
+      page: i,
+      totalPages,
+      stage: `Extracting layout & text (Page ${i} of ${totalPages})...`,
+    });
+
     const page = await pdfDoc.getPage(i);
     const textContent = await page.getTextContent();
 
@@ -95,6 +111,7 @@ export async function extractTextFromPdf(file: File): Promise<string> {
     // Sort lines from top of page (high Y) to bottom of page (low Y)
     lineBuckets.sort((a, b) => b.y - a.y);
 
+    const pageLines: string[] = [];
     for (const bucket of lineBuckets) {
       bucket.items.sort((a, b) => a.x - b.x);
       let lineStr = '';
@@ -104,7 +121,6 @@ export async function extractTextFromPdf(file: File): Promise<string> {
         const part = it.str;
         if (prevEndX !== null) {
           const gap = it.x - prevEndX;
-          // Insert a space if there is a real horizontal gap and neither side already has whitespace
           if (gap > 1.5 && !lineStr.endsWith(' ') && !part.startsWith(' ')) {
             lineStr += ' ';
           }
@@ -114,11 +130,18 @@ export async function extractTextFromPdf(file: File): Promise<string> {
       }
 
       const normalizedLine = lineStr.replace(/\s+/g, ' ').trim();
-      if (normalizedLine) {
-        fullText += normalizedLine + '\n';
+      if (!normalizedLine) continue;
+
+      // Skip standalone page number footers like "Page 1 of 2", "1 / 2", "- 2 -"
+      if (/^(page\s+\d+(\s+of\s+\d+)?|\d+\s*\/\s*\d+|-?\s*\d+\s*-?)$/i.test(normalizedLine)) {
+        continue;
       }
+      pageLines.push(normalizedLine);
     }
-    fullText += '\n';
+
+    if (pageLines.length > 0) {
+      fullText += pageLines.join('\n') + '\n';
+    }
   }
 
   return fullText;

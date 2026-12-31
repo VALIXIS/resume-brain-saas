@@ -9,9 +9,7 @@ import {
   ShieldCheck,
   CheckCircle2,
   TrendingUp,
-  Target,
   FileCheck,
-  Zap,
 } from 'lucide-react';
 
 interface LandingScreenProps {

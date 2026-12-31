@@ -1,16 +1,18 @@
 import React, { useEffect, useState } from 'react';
-import { Resume } from '../../core/types/resume';
+import { PdfExtractionProgress } from '../../core/engines/resumeParserEngine';
 import { Logo } from '../common/Logo';
-import { CheckCircle2, ShieldCheck, Cpu } from 'lucide-react';
+import { CheckCircle2, ShieldCheck, Cpu, WifiOff } from 'lucide-react';
 
 interface ScanningScreenProps {
   fileName?: string;
   isReady?: boolean;
+  extractionProgress?: PdfExtractionProgress | null;
+  isOffline?: boolean;
   onScanFinished: () => void;
 }
 
 const SCAN_STEPS = [
-  { label: 'Reading document structure & layout layers...', time: 250 },
+  { label: 'Reading document structure & multi-page layout layers...', time: 250 },
   { label: 'Extracting candidate identity, verified contact & links...', time: 600 },
   { label: 'Mapping career chronology, company roles & bullet points...', time: 950 },
   { label: 'Indexing technical skills & core competencies...', time: 1300 },
@@ -18,7 +20,13 @@ const SCAN_STEPS = [
   { label: 'Optimization complete! Launching live editing workspace...', time: 1750 },
 ];
 
-export const ScanningScreen: React.FC<ScanningScreenProps> = ({ fileName, isReady = true, onScanFinished }) => {
+export const ScanningScreen: React.FC<ScanningScreenProps> = ({
+  fileName,
+  isReady = true,
+  extractionProgress,
+  isOffline = false,
+  onScanFinished,
+}) => {
   const [currentStepIndex, setCurrentStepIndex] = useState(0);
   const [progress, setProgress] = useState(12);
   const [minDurationElapsed, setMinDurationElapsed] = useState(false);
@@ -29,7 +37,7 @@ export const ScanningScreen: React.FC<ScanningScreenProps> = ({ fileName, isRead
 
     const interval = setInterval(() => {
       const elapsed = Date.now() - startTime;
-      const pct = Math.min(isReady ? 100 : 99, Math.round((elapsed / duration) * 100));
+      const pct = Math.min(isReady ? 100 : 95, Math.round((elapsed / duration) * 100));
       setProgress(pct);
 
       const stepIdx = SCAN_STEPS.findIndex((s, i) => {
@@ -48,7 +56,7 @@ export const ScanningScreen: React.FC<ScanningScreenProps> = ({ fileName, isRead
     }, 50);
 
     return () => clearInterval(interval);
-  }, []);
+  }, [isReady]);
 
   useEffect(() => {
     if (minDurationElapsed && isReady) {
@@ -57,6 +65,9 @@ export const ScanningScreen: React.FC<ScanningScreenProps> = ({ fileName, isRead
       return () => clearTimeout(t);
     }
   }, [minDurationElapsed, isReady, onScanFinished]);
+
+  const activeStageLabel =
+    extractionProgress?.stage || SCAN_STEPS[currentStepIndex]?.label || SCAN_STEPS[0].label;
 
   return (
     <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-slate-950 text-slate-100 p-6 overflow-hidden">
@@ -71,35 +82,46 @@ export const ScanningScreen: React.FC<ScanningScreenProps> = ({ fileName, isRead
 
       {/* Futuristic Radar Scanner Hub */}
       <div className="relative w-48 h-48 sm:w-56 sm:h-56 flex items-center justify-center mb-8">
-        {/* Pulsing Concentric Radar Rings */}
         <div className="absolute inset-0 rounded-full border border-indigo-500/20 animate-ping duration-1000" />
         <div className="absolute inset-4 rounded-full border border-indigo-500/30 animate-pulse duration-700" />
         <div className="absolute inset-8 rounded-full border border-cyan-500/40" />
 
-        {/* Rotating Radar Sweep Line */}
         <div
           className="absolute inset-2 rounded-full border-t-2 border-r-2 border-cyan-400 opacity-80 animate-spin"
           style={{ animationDuration: '2s' }}
         />
 
-        {/* Center Tech Icon */}
         <div className="relative z-10 w-24 h-24 rounded-2xl bg-slate-900/90 border border-indigo-500/50 backdrop-blur-md flex flex-col items-center justify-center shadow-xl shadow-indigo-500/20">
           <Cpu className="w-8 h-8 text-cyan-400 animate-pulse mb-1" />
           <span className="text-xl font-extrabold text-white font-mono">{progress}%</span>
-          <span className="text-[9px] uppercase tracking-wider text-slate-400 font-bold">Scanning</span>
+          <span className="text-[9px] uppercase tracking-wider text-slate-400 font-bold">
+            {extractionProgress && extractionProgress.totalPages > 1
+              ? `${extractionProgress.page}/${extractionProgress.totalPages} Pages`
+              : 'Scanning'}
+          </span>
         </div>
       </div>
 
       {/* Status Details */}
       <div className="w-full max-w-md text-center space-y-3 mb-6">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-xs font-medium text-indigo-300">
-          <span className="w-2 h-2 rounded-full bg-cyan-400 animate-ping" />
-          <span>Scanning Document: <strong>{fileName || 'resume_document.pdf'}</strong></span>
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-xs font-medium text-indigo-300">
+            <span className="w-2 h-2 rounded-full bg-cyan-400 animate-ping" />
+            <span>
+              Scanning Document: <strong>{fileName || 'resume_document.pdf'}</strong>
+            </span>
+          </div>
+          {isOffline && (
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-[11px] font-medium text-amber-300">
+              <WifiOff className="w-3 h-3" />
+              <span>Offline Heuristic Parser</span>
+            </div>
+          )}
         </div>
 
         {/* Active Stage Label */}
-        <p className="text-sm font-semibold text-white h-6 transition-all duration-200">
-          {SCAN_STEPS[currentStepIndex]?.label}
+        <p className="text-sm font-semibold text-white min-h-6 transition-all duration-200">
+          {activeStageLabel}
         </p>
 
         {/* Progress Bar */}
@@ -114,7 +136,7 @@ export const ScanningScreen: React.FC<ScanningScreenProps> = ({ fileName, isRead
       {/* Step Indicators Checklist */}
       <div className="w-full max-w-md space-y-1.5 text-xs text-slate-400">
         {SCAN_STEPS.slice(0, 4).map((step, idx) => {
-          const isDone = currentStepIndex > idx;
+          const isDone = isReady && currentStepIndex > idx;
           const isCurrent = currentStepIndex === idx;
           return (
             <div
@@ -143,7 +165,11 @@ export const ScanningScreen: React.FC<ScanningScreenProps> = ({ fileName, isRead
       {/* Privacy Footer Badge */}
       <div className="mt-8 flex items-center gap-1.5 text-[11px] text-slate-500">
         <ShieldCheck className="w-4 h-4 text-emerald-400" />
-        <span>100% On-Device Processing. Your resume never leaves your browser.</span>
+        <span>
+          {isOffline
+            ? 'Offline mode active: 100% on-device coordinate & heuristic parsing.'
+            : '100% Private Processing. Your resume is never stored on third-party AI servers.'}
+        </span>
       </div>
     </div>
   );

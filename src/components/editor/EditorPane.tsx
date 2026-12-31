@@ -1,6 +1,5 @@
 import React, { useState, useRef } from 'react';
 import { Resume, Experience, Education, Project, Skill, Certification, Language } from '../../core/types/resume';
-import { improveWithAI } from '../../core/services/aiService';
 import { AiBulletModal } from './AiBulletModal';
 import {
   User,
@@ -14,6 +13,7 @@ import {
   Trash2,
   ChevronLeft,
   ChevronRight,
+  Undo2,
 } from 'lucide-react';
 
 interface EditorPaneProps {
@@ -23,16 +23,23 @@ interface EditorPaneProps {
 
 export const EditorPane: React.FC<EditorPaneProps> = ({ resume, onChange }) => {
   const [activeTab, setActiveTab] = useState<'info' | 'summary' | 'exp' | 'edu' | 'skills' | 'proj' | 'certs'>('info');
-  const [isAiLoading, setIsAiLoading] = useState(false);
   const [newSkillText, setNewSkillText] = useState('');
   const contentScrollRef = useRef<HTMLDivElement>(null);
+  const [lastAiUndo, setLastAiUndo] = useState<{
+    kind: 'summary' | 'exp';
+    expIndex?: number;
+    previousText: string;
+    label: string;
+  } | null>(null);
   const [bulletModal, setBulletModal] = useState<{
     isOpen: boolean;
+    mode: 'bullet' | 'summary';
     expIndex: number;
     originalText: string;
     context: string;
   }>({
     isOpen: false,
+    mode: 'bullet',
     expIndex: 0,
     originalText: '',
     context: '',
@@ -43,21 +50,66 @@ export const EditorPane: React.FC<EditorPaneProps> = ({ resume, onChange }) => {
     if (!exp || !exp.description.trim()) return;
     setBulletModal({
       isOpen: true,
+      mode: 'bullet',
       expIndex: idx,
       originalText: exp.description,
       context: `${exp.position} at ${exp.company}`,
     });
   };
 
-  const handleApplyBulletImprovement = (newText: string) => {
+  const openSummaryAiModal = () => {
+    if (!resume.summary.summaryText.trim()) return;
+    setBulletModal({
+      isOpen: true,
+      mode: 'summary',
+      expIndex: 0,
+      originalText: resume.summary.summaryText,
+      context: resume.personalInfo.jobTitle || 'Senior Professional',
+    });
+  };
+
+  const handleApplyAiImprovement = (newText: string) => {
+    if (bulletModal.mode === 'summary') {
+      setLastAiUndo({
+        kind: 'summary',
+        previousText: resume.summary.summaryText,
+        label: 'Summary AI Rewrite',
+      });
+      updateSummary(newText);
+      return;
+    }
+
     const updated = [...resume.experiences];
     if (updated[bulletModal.expIndex]) {
+      setLastAiUndo({
+        kind: 'exp',
+        expIndex: bulletModal.expIndex,
+        previousText: updated[bulletModal.expIndex].description,
+        label: `Position #${bulletModal.expIndex + 1} AI Enhancement`,
+      });
       updated[bulletModal.expIndex] = {
         ...updated[bulletModal.expIndex],
         description: newText,
       };
       onChange({ ...resume, experiences: updated });
     }
+  };
+
+  const handleUndoLastAi = () => {
+    if (!lastAiUndo) return;
+    if (lastAiUndo.kind === 'summary') {
+      updateSummary(lastAiUndo.previousText);
+    } else if (lastAiUndo.expIndex !== undefined) {
+      const updated = [...resume.experiences];
+      if (updated[lastAiUndo.expIndex]) {
+        updated[lastAiUndo.expIndex] = {
+          ...updated[lastAiUndo.expIndex],
+          description: lastAiUndo.previousText,
+        };
+        onChange({ ...resume, experiences: updated });
+      }
+    }
+    setLastAiUndo(null);
   };
 
   const updatePersonalInfo = (field: keyof typeof resume.personalInfo, value: string) => {
@@ -72,52 +124,6 @@ export const EditorPane: React.FC<EditorPaneProps> = ({ resume, onChange }) => {
       ...resume,
       summary: { summaryText: text },
     });
-  };
-
-  const handleAiPolishSummary = async () => {
-    if (!resume.summary.summaryText.trim()) return;
-    setIsAiLoading(true);
-    try {
-      const res = await improveWithAI({
-        type: 'summary',
-        text: resume.summary.summaryText,
-        context: resume.personalInfo.jobTitle,
-        resume,
-      });
-      if (res.success && res.improvedText) {
-        updateSummary(res.improvedText);
-      }
-    } finally {
-      setIsAiLoading(false);
-    }
-  };
-
-  const handleAiPolishBullet = async (expIndex: number) => {
-    const exp = resume.experiences[expIndex];
-    if (!exp || !exp.description.trim()) return;
-    setIsAiLoading(true);
-    try {
-      const lines = exp.description.split('\n');
-      const polishedLines = await Promise.all(
-        lines.map(async (l) => {
-          if (!l.trim()) return l;
-          const res = await improveWithAI({
-            type: 'bullet',
-            text: l,
-            context: `${exp.position} at ${exp.company}`,
-          });
-          return res.improvedText || l;
-        })
-      );
-      const updatedExperiences = [...resume.experiences];
-      updatedExperiences[expIndex] = {
-        ...exp,
-        description: polishedLines.join('\n'),
-      };
-      onChange({ ...resume, experiences: updatedExperiences });
-    } finally {
-      setIsAiLoading(false);
-    }
   };
 
   // Experience handlers
@@ -419,20 +425,33 @@ export const EditorPane: React.FC<EditorPaneProps> = ({ resume, onChange }) => {
         {/* Summary Tab */}
         {activeTab === 'summary' && (
           <div className="space-y-4 animate-in fade-in duration-150">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <div>
                 <h2 className="text-sm font-bold text-white uppercase tracking-wider mb-1">Professional Executive Summary</h2>
                 <p className="text-xs text-slate-400">A concise 3-4 sentence hook summarizing your career impact and core strengths</p>
               </div>
 
-              <button
-                onClick={handleAiPolishSummary}
-                disabled={isAiLoading || !resume.summary.summaryText.trim()}
-                className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-xs font-semibold text-white transition flex items-center gap-1.5 shadow-sm"
-              >
-                <Sparkles className="w-3.5 h-3.5" />
-                {isAiLoading ? 'Polishing...' : 'Polish with AI'}
-              </button>
+              <div className="flex items-center gap-2 shrink-0">
+                {lastAiUndo?.kind === 'summary' && (
+                  <button
+                    type="button"
+                    onClick={handleUndoLastAi}
+                    className="px-2.5 py-1.5 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 text-xs font-semibold text-amber-300 transition flex items-center gap-1"
+                  >
+                    <Undo2 className="w-3.5 h-3.5" />
+                    <span>Undo</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={openSummaryAiModal}
+                  disabled={!resume.summary.summaryText.trim()}
+                  className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-xs font-semibold text-white transition flex items-center gap-1.5 shadow-sm"
+                >
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>AI Rewrite</span>
+                </button>
+              </div>
             </div>
 
             <textarea
@@ -537,13 +556,25 @@ export const EditorPane: React.FC<EditorPaneProps> = ({ resume, onChange }) => {
                       <label className="block text-[11px] font-medium text-slate-400">
                         Bullet Points (One per line)
                       </label>
-                      <button
-                        onClick={() => openBulletModal(idx)}
-                        disabled={!exp.description.trim()}
-                        className="text-[11px] text-indigo-400 hover:text-indigo-300 flex items-center gap-1 transition"
-                      >
-                        <Sparkles className="w-3 h-3" /> Enhance with Power Verbs
-                      </button>
+                      <div className="flex items-center gap-2">
+                        {lastAiUndo?.kind === 'exp' && lastAiUndo.expIndex === idx && (
+                          <button
+                            type="button"
+                            onClick={handleUndoLastAi}
+                            className="text-[11px] text-amber-300 hover:text-amber-200 flex items-center gap-1 transition"
+                          >
+                            <Undo2 className="w-3 h-3" /> Undo AI
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => openBulletModal(idx)}
+                          disabled={!exp.description.trim()}
+                          className="text-[11px] text-indigo-400 hover:text-indigo-300 disabled:opacity-40 flex items-center gap-1 transition"
+                        >
+                          <Sparkles className="w-3 h-3" /> Enhance with Power Verbs
+                        </button>
+                      </div>
                     </div>
                     <textarea
                       value={exp.description}
@@ -976,7 +1007,9 @@ export const EditorPane: React.FC<EditorPaneProps> = ({ resume, onChange }) => {
         onClose={() => setBulletModal((prev) => ({ ...prev, isOpen: false }))}
         originalText={bulletModal.originalText}
         context={bulletModal.context}
-        onApply={handleApplyBulletImprovement}
+        mode={bulletModal.mode}
+        resume={resume}
+        onApply={handleApplyAiImprovement}
       />
     </div>
   );

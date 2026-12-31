@@ -1,10 +1,16 @@
 /**
  * Cloudflare Worker AI Gateway for Resume Brain SaaS
- * Securely calls Google Gemini API (Free Tier) with zero user API key exposure,
- * origin enforcement, and daily IP-hashed rate limiting.
+ * Uses live 2026 Gemini models with automatic fallback, strict CORS,
+ * and payload validation with zero user API key exposure.
  */
 
 const MAX_BODY_SIZE = 50000;
+
+const GEMINI_MODELS = [
+  'gemini-2.5-flash',
+  'gemini-2.5-flash-lite',
+  'gemini-2.0-flash',
+];
 
 const jsonResponse = (data, status = 200, headers = {}) =>
   new Response(JSON.stringify(data), {
@@ -15,19 +21,59 @@ const jsonResponse = (data, status = 200, headers = {}) =>
     },
   });
 
+async function callGeminiWithFallback(apiKey, prompt, generationConfig) {
+  let lastStatus = 502;
+  let lastError = 'Upstream AI provider error';
+
+  for (const model of GEMINI_MODELS) {
+    try {
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: AbortSignal.timeout(8000),
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig,
+          }),
+        },
+      );
+
+      if (!res.ok) {
+        lastStatus = res.status;
+        lastError = `Model ${model} returned HTTP ${res.status}`;
+        continue;
+      }
+
+      const data = await res.json();
+      const text = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || '';
+      if (text) {
+        return { text, model };
+      }
+      lastError = `Model ${model} returned empty output`;
+    } catch (err) {
+      lastError = err instanceof Error ? err.message : String(err);
+    }
+  }
+
+  const error = new Error(lastError);
+  error.status = lastStatus;
+  throw error;
+}
+
 export default {
   async fetch(request, env) {
     const origin = request.headers.get('Origin') || '';
     const allowed = env.ALLOWED_ORIGIN || 'https://resumebrain.valixis.tech';
 
-    // Allow testing from localhost during development
     const isAllowedOrigin = origin === allowed || origin.startsWith('http://localhost:');
 
     const headers = {
       'Access-Control-Allow-Origin': isAllowedOrigin ? origin : allowed,
       'Access-Control-Allow-Methods': 'POST, OPTIONS',
       'Access-Control-Allow-Headers': 'Content-Type',
-      'Vary': 'Origin',
+      Vary: 'Origin',
       'Cache-Control': 'no-store',
     };
 
@@ -63,7 +109,7 @@ export default {
       return jsonResponse({ error: 'Missing text content' }, 400, headers);
     }
 
-    // 1. Full Semantic Resume Parsing with Gemini 2.0 Flash
+    // 1. Full Semantic Resume Parsing with automatic model fallback
     if (type === 'parse_resume') {
       const systemInstruction = `You are an elite ATS resume parser. Extract and structure the raw resume text into exact JSON strictly adhering to this schema:
 {
@@ -125,76 +171,52 @@ CRITICAL PARSING RULES:
 5. Return ONLY valid, parseable JSON matching the schema. No markdown quotes, no chatter.`;
 
       try {
-        const geminiRes = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${env.GEMINI_API_KEY}`,
+        const { text: jsonText, model } = await callGeminiWithFallback(
+          env.GEMINI_API_KEY,
+          `${systemInstruction}\n\nRaw Resume Text:\n${text}`,
           {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              contents: [{ parts: [{ text: `${systemInstruction}\n\nRaw Resume Text:\n${text}` }] }],
-              generationConfig: {
-                response_mime_type: 'application/json',
-                maxOutputTokens: 3000,
-                temperature: 0.1,
-              },
-            }),
-          }
+            response_mime_type: 'application/json',
+            maxOutputTokens: 3000,
+            temperature: 0.1,
+          },
         );
-
-        if (!geminiRes.ok) {
-          return jsonResponse({ error: 'Upstream AI provider error' }, 502, headers);
-        }
-
-        const geminiData = await geminiRes.json();
-        const jsonText = geminiData?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || '';
         const parsed = JSON.parse(jsonText);
-
-        return jsonResponse({ parsedResume: parsed }, 200, headers);
+        return jsonResponse({ parsedResume: parsed, model }, 200, headers);
       } catch (err) {
-        return jsonResponse({ error: 'AI resume parsing failed' }, 500, headers);
+        return jsonResponse(
+          { error: err instanceof Error ? err.message : 'AI resume parsing failed' },
+          502,
+          headers,
+        );
       }
     }
 
     // 2. Focused Bullet / Summary Enhancements
-    let systemInstruction = 'You are an executive resume writer and ATS specialist. Enhance the provided resume text using strong recruiter action verbs, quantified business metrics (XYZ formula: Accomplished X by Y through Z), and concise phrasing. Return ONLY the enhanced bullet or summary text with NO introductory chatter or markdown quotes.';
+    const systemInstruction =
+      'You are an executive resume writer and ATS specialist. Enhance the provided resume text using strong recruiter action verbs, quantified business metrics (XYZ formula: Accomplished X by Y through Z), and concise phrasing. Return ONLY the enhanced bullet or summary text with NO introductory chatter or markdown quotes.';
 
-    let prompt = '';
-    if (type === 'summary') {
-      prompt = `Professional Title/Context: ${context || 'Senior Professional'}\nDraft Summary: ${text}\nRewrite this summary to be concise (3-4 sentences), impactful, and optimized for applicant tracking systems.`;
-    } else {
-      prompt = `Role Context: ${context || 'General'}\nBullet Point: ${text}\nRewrite this into 1-2 quantified, high-impact resume bullet points starting with a strong power verb.`;
-    }
+    const prompt =
+      type === 'summary'
+        ? `Professional Title/Context: ${context || 'Senior Professional'}\nDraft Summary: ${text}\nRewrite this summary to be concise (3-4 sentences), impactful, and optimized for applicant tracking systems.`
+        : `Role Context: ${context || 'General'}\nBullet Point: ${text}\nRewrite this into 1-2 quantified, high-impact resume bullet points starting with a strong power verb.`;
 
     try {
-      const geminiRes = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${env.GEMINI_API_KEY}`,
+      const { text: outputText, model } = await callGeminiWithFallback(
+        env.GEMINI_API_KEY,
+        `${systemInstruction}\n\n${prompt}`,
         {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: `${systemInstruction}\n\n${prompt}` }] }],
-            generationConfig: {
-              maxOutputTokens: 500,
-              temperature: 0.2,
-            },
-          }),
-        }
+          maxOutputTokens: 500,
+          temperature: 0.2,
+        },
       );
 
-      if (!geminiRes.ok) {
-        return jsonResponse({ error: 'Upstream AI provider error' }, 502, headers);
-      }
-
-      const geminiData = await geminiRes.json();
-      const outputText = geminiData?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || '';
-
-      if (!outputText) {
-        return jsonResponse({ error: 'No output generated' }, 502, headers);
-      }
-
-      return jsonResponse({ improvedText: outputText }, 200, headers);
+      return jsonResponse({ improvedText: outputText, model }, 200, headers);
     } catch (err) {
-      return jsonResponse({ error: 'AI Gateway request failed' }, 500, headers);
+      return jsonResponse(
+        { error: err instanceof Error ? err.message : 'AI Gateway request failed' },
+        502,
+        headers,
+      );
     }
   },
 };

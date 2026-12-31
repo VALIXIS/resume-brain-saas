@@ -1,6 +1,7 @@
-import { Resume, Experience, Education, Project, Skill, CustomSection, SocialLink } from '../types/resume';
+import { CURRENT_RESUME_SCHEMA_VERSION, Resume, Experience, Education, Project, Skill, CustomSection, SocialLink } from '../types/resume';
 import { enhanceBulletPoint, generateSummaryDraft } from '../engines/heuristicAi';
 import { parseResumeText } from '../engines/resumeParserEngine';
+import { logWebUsage } from './firebaseService';
 
 export interface AIImprovementRequest {
   type: 'bullet' | 'summary' | 'tailor';
@@ -12,15 +13,16 @@ export interface AIImprovementRequest {
 export interface AIImprovementResponse {
   success: boolean;
   improvedText: string;
-  source: 'gateway' | 'heuristic-engine';
+  source: 'gateway' | 'worker-fallback' | 'heuristic-engine';
+  provider?: string;
   message?: string;
 }
 
 const DEFAULT_AI_PROXY_URL =
   'https://nqmyccksjakwycyedgaj.supabase.co/functions/v1/resume-ai-proxy';
-const GATEWAY_URL =
-  (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_AI_GATEWAY_URL ||
-  DEFAULT_AI_PROXY_URL;
+const envVars = (import.meta as unknown as { env?: Record<string, string> }).env;
+const PRIMARY_AI_URL = envVars?.VITE_AI_GATEWAY_URL || DEFAULT_AI_PROXY_URL;
+const WORKER_FALLBACK_URL = envVars?.VITE_CF_WORKER_URL || '';
 
 function buildEnhancePrompt(req: AIImprovementRequest): string {
   const systemInstruction =
@@ -99,17 +101,17 @@ ${rawText}`;
 
 /**
  * Dual-Shield Zero-Cost AI Service.
- * Attempts Supabase AI proxy first, falls back instantly to client-side heuristics.
- * Zero user API keys are requested or stored.
+ * 1. Primary: Supabase resume-ai-proxy (Groq + Gemini fallback).
+ * 2. Secondary: Optional Cloudflare Worker gateway fallback (when VITE_CF_WORKER_URL is configured).
+ * 3. Shield 3: Instant client-side heuristic engine (100% offline & zero cost).
  */
 export async function improveWithAI(req: AIImprovementRequest): Promise<AIImprovementResponse> {
-  // 1. Try secure gateway if online
-  if (navigator.onLine && GATEWAY_URL && !GATEWAY_URL.includes('placeholder')) {
+  if (navigator.onLine && PRIMARY_AI_URL && !PRIMARY_AI_URL.includes('placeholder')) {
     try {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 8000);
 
-      const res = await fetch(GATEWAY_URL, {
+      const res = await fetch(PRIMARY_AI_URL, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -127,48 +129,89 @@ export async function improveWithAI(req: AIImprovementRequest): Promise<AIImprov
         const data = await res.json();
         const enhanced = data.outputText || data.improvedText;
         if (typeof enhanced === 'string' && enhanced.trim()) {
+          const provider = String(data.provider || 'supabase-ai-proxy');
+          void logWebUsage('web_ai_enhance', { type: req.type, source: 'gateway' }, provider);
           return {
             success: true,
             improvedText: enhanced.trim(),
             source: 'gateway',
+            provider,
           };
         }
       }
     } catch {
-      // Gateway unavailable or timed out; proceed seamlessly to heuristic engine
+      // Fall through to Cloudflare Worker fallback or heuristic engine
     }
   }
 
-  // 2. Shield 2: Instant Client-Side Heuristic Fallback (100% offline & zero cost)
+  if (navigator.onLine && WORKER_FALLBACK_URL) {
+    try {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 8000);
+      const res = await fetch(`${WORKER_FALLBACK_URL.replace(/\/$/, '')}/api/enhance`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          type: req.type,
+          text: req.text,
+          context: req.context || '',
+        }),
+        signal: controller.signal,
+      });
+      clearTimeout(timeoutId);
+
+      if (res.ok) {
+        const data = await res.json();
+        if (typeof data.improvedText === 'string' && data.improvedText.trim()) {
+          const provider = String(data.model || 'cloudflare-worker');
+          void logWebUsage('web_ai_enhance', { type: req.type, source: 'worker-fallback' }, provider);
+          return {
+            success: true,
+            improvedText: data.improvedText.trim(),
+            source: 'worker-fallback',
+            provider,
+          };
+        }
+      }
+    } catch {
+      // Fall through to heuristic engine
+    }
+  }
+
+  // Shield 3: Instant Client-Side Heuristic Fallback (100% offline & zero cost)
   if (req.type === 'summary' && req.resume) {
+    void logWebUsage('web_ai_enhance', { type: req.type, source: 'heuristic-engine' }, 'heuristic');
     return {
       success: true,
       improvedText: generateSummaryDraft(req.resume),
       source: 'heuristic-engine',
+      provider: 'heuristic',
       message: 'Enhanced using Resume Brain on-device heuristic engine.',
     };
   }
 
+  void logWebUsage('web_ai_enhance', { type: req.type, source: 'heuristic-engine' }, 'heuristic');
   return {
     success: true,
     improvedText: enhanceBulletPoint(req.text),
     source: 'heuristic-engine',
+    provider: 'heuristic',
     message: 'Enhanced with recruiter power verbs and quantified impact structure.',
   };
 }
 
 /**
  * AI-Powered Semantic Resume Parser.
- * Uses Supabase AI proxy to extract structured resume data with 100% accuracy.
+ * Uses Supabase AI proxy (and optional Cloudflare Worker fallback) to extract structured resume data.
  * Automatically falls back to precision coordinate layout engine if offline or gateway unavailable.
  */
 export async function parseResumeWithAI(rawText: string): Promise<Resume> {
-  if (navigator.onLine && GATEWAY_URL && !GATEWAY_URL.includes('placeholder')) {
+  if (navigator.onLine && PRIMARY_AI_URL && !PRIMARY_AI_URL.includes('placeholder')) {
     try {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 12000);
 
-      const res = await fetch(GATEWAY_URL, {
+      const res = await fetch(PRIMARY_AI_URL, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -185,10 +228,10 @@ export async function parseResumeWithAI(rawText: string): Promise<Resume> {
       if (res.ok) {
         const data = await res.json();
         if (data.parsedResume) {
-          return mapAiParsedToResume(data.parsedResume, rawText);
+          return mapAiParsedToResume(data.parsedResume);
         }
         if (data.fullName || data.experiences || data.educationList || data.skills) {
-          return mapAiParsedToResume(data, rawText);
+          return mapAiParsedToResume(data);
         }
         if (typeof data.outputText === 'string') {
           const cleaned = data.outputText
@@ -197,22 +240,48 @@ export async function parseResumeWithAI(rawText: string): Promise<Resume> {
             .replace(/\s*```$/i, '')
             .trim();
           const parsed = JSON.parse(cleaned);
-          return mapAiParsedToResume(parsed, rawText);
+          return mapAiParsedToResume(parsed);
         }
       }
     } catch {
-      // Gateway unavailable, times out, or not yet deployed; fall through to on-device engine
+      // Gateway unavailable, times out, or not yet deployed; fall through
     }
   }
 
-  // Instant Shield 2 Fallback: Precision layout & section segmentation parser
+  if (navigator.onLine && WORKER_FALLBACK_URL) {
+    try {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 10000);
+      const res = await fetch(`${WORKER_FALLBACK_URL.replace(/\/$/, '')}/api/enhance`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          type: 'parse_resume',
+          text: rawText,
+        }),
+        signal: controller.signal,
+      });
+      clearTimeout(timeoutId);
+
+      if (res.ok) {
+        const data = await res.json();
+        if (data.parsedResume) {
+          return mapAiParsedToResume(data.parsedResume);
+        }
+      }
+    } catch {
+      // Fall through to on-device parser
+    }
+  }
+
+  // Instant Shield 3 Fallback: Precision layout & section segmentation parser
   return parseResumeText(rawText);
 }
 
 /**
  * Converts raw JSON output from AI LLM into fully validated Resume object with typed IDs.
  */
-function mapAiParsedToResume(ai: any, rawFallbackText: string): Resume {
+function mapAiParsedToResume(ai: any): Resume {
   const ts = Date.now();
 
   const fullName = ai.fullName || 'Candidate Name';
@@ -308,6 +377,7 @@ function mapAiParsedToResume(ai: any, rawFallbackText: string): Resume {
     : [];
 
   return {
+    schemaVersion: CURRENT_RESUME_SCHEMA_VERSION,
     id: `parsed_ai_${ts}`,
     title: `${fullName} - Resume`,
     templateId: 'modern_classic',

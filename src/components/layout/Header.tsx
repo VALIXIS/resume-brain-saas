@@ -1,16 +1,21 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef } from 'react';
 import { User } from 'firebase/auth';
 import { AtsResult, Resume } from '../../core/types/resume';
 import { exportResumeToPdf } from '../../core/services/pdfService';
-import { exportResumeToJson, resetToSampleResume } from '../../core/services/storageService';
 import {
+  exportResumeToJson,
+  migrateResumeSchema,
+  resetToSampleResume,
+} from '../../core/services/storageService';
+import {
+  isUserVerifiedForSync,
   logWebUsage,
-  onAuthChange,
   signOutUser,
 } from '../../core/services/firebaseService';
-import { AuthModal } from '../auth/AuthModal';
 import { Logo } from '../common/Logo';
 import {
+  Cloud,
+  CloudOff,
   Download,
   Target,
   Sparkles,
@@ -22,13 +27,23 @@ import {
   UploadCloud,
   LogIn,
   LogOut,
+  ShieldAlert,
+  CheckCircle2,
+  Loader2,
 } from 'lucide-react';
+
+export type CloudSyncStatus = 'idle' | 'syncing' | 'synced' | 'offline' | 'unverified' | 'error';
 
 interface HeaderProps {
   resume: Resume;
   atsResult: AtsResult;
+  user: User | null;
+  isOnline: boolean;
+  syncStatus: CloudSyncStatus;
   onOpenRadar: () => void;
   onOpenJobMatcher: () => void;
+  onOpenCloudResumes: () => void;
+  onOpenAuth: () => void;
   onUpdateResume: (resume: Resume) => void;
   onGoHome: () => void;
   onUploadFile: (file: File) => void;
@@ -37,36 +52,34 @@ interface HeaderProps {
 export const Header: React.FC<HeaderProps> = ({
   resume,
   atsResult,
+  user,
+  isOnline,
+  syncStatus,
   onOpenRadar,
   onOpenJobMatcher,
+  onOpenCloudResumes,
+  onOpenAuth,
   onUpdateResume,
   onGoHome,
   onUploadFile,
 }) => {
   const [showMenu, setShowMenu] = useState(false);
-  const [isAuthOpen, setIsAuthOpen] = useState(false);
-  const [user, setUser] = useState<User | null>(null);
+  const [showAccountMenu, setShowAccountMenu] = useState(false);
   const jsonInputRef = useRef<HTMLInputElement>(null);
   const scanInputRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    return onAuthChange((u) => setUser(u));
-  }, []);
 
   const handleExportPdf = () => {
     exportResumeToPdf(resume.personalInfo.fullName || 'Resume');
     void logWebUsage('pdf_export', { template: resume.templateId });
   };
 
-  const handleAuthAction = async () => {
-    if (user) {
-      try {
-        await signOutUser();
-      } catch {
-        // Ignore sign-out error
-      }
-    } else {
-      setIsAuthOpen(true);
+  const handleSignOut = async () => {
+    setShowAccountMenu(false);
+    setShowMenu(false);
+    try {
+      await signOutUser();
+    } catch {
+      // Ignore sign-out error
     }
   };
 
@@ -82,14 +95,14 @@ export const Header: React.FC<HeaderProps> = ({
     reader.onload = (event) => {
       try {
         const parsed = JSON.parse(event.target?.result as string);
-        if (parsed && parsed.personalInfo) {
-          onUpdateResume(parsed);
-        }
+        const migrated = migrateResumeSchema(parsed);
+        onUpdateResume(migrated);
       } catch {
-        alert('Invalid JSON file format.');
+        alert('Invalid or unsupported Resume Brain JSON file.');
       }
     };
     reader.readAsText(file);
+    e.target.value = '';
     setShowMenu(false);
   };
 
@@ -98,6 +111,7 @@ export const Header: React.FC<HeaderProps> = ({
     if (file) {
       onUploadFile(file);
     }
+    e.target.value = '';
   };
 
   const handleResetSample = () => {
@@ -116,6 +130,33 @@ export const Header: React.FC<HeaderProps> = ({
     return 'bg-rose-500/10 text-rose-400 border-rose-500/30';
   };
 
+  const isVerified = isUserVerifiedForSync(user);
+  const displayName = user?.displayName || user?.email?.split('@')[0] || 'Account';
+  const initials = displayName
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? '')
+    .join('') || 'RB';
+
+  const getStatusDotColor = () => {
+    if (!isOnline || syncStatus === 'offline') return 'bg-amber-400';
+    if (user && !isVerified) return 'bg-amber-400';
+    if (syncStatus === 'syncing') return 'bg-cyan-400 animate-pulse';
+    if (syncStatus === 'error') return 'bg-rose-400';
+    if (syncStatus === 'synced') return 'bg-emerald-400';
+    return 'bg-slate-400';
+  };
+
+  const getSyncLabel = () => {
+    if (!isOnline || syncStatus === 'offline') return 'Offline (Local)';
+    if (user && !isVerified) return 'Verify Email';
+    if (syncStatus === 'syncing') return 'Syncing...';
+    if (syncStatus === 'synced') return 'Cloud Synced';
+    if (syncStatus === 'error') return 'Sync Queued';
+    return 'Cloud Ready';
+  };
+
   return (
     <header className="h-14 px-3 sm:px-6 bg-slate-950 border-b border-slate-800 flex items-center justify-between z-30 shrink-0 print:hidden">
       {/* Brand Logo & Home Navigation */}
@@ -131,7 +172,7 @@ export const Header: React.FC<HeaderProps> = ({
       </div>
 
       {/* Action Center */}
-      <div className="flex items-center gap-2 sm:gap-3">
+      <div className="flex items-center gap-2 sm:gap-2.5">
         {/* Upload & Scan New Resume CTA */}
         <button
           onClick={() => scanInputRef.current?.click()}
@@ -150,7 +191,7 @@ export const Header: React.FC<HeaderProps> = ({
         >
           <Sparkles className="w-3.5 h-3.5 animate-pulse" />
           <span>ATS Score: {score}/100</span>
-          <span className="text-[10px] opacity-80">({atsResult.grade})</span>
+          <span className="text-[10px] opacity-80 hidden sm:inline">({atsResult.grade})</span>
         </button>
 
         {/* Job Matcher Modal Trigger */}
@@ -162,24 +203,117 @@ export const Header: React.FC<HeaderProps> = ({
           <span className="hidden sm:inline">Job Match</span>
         </button>
 
-        {/* Account Sign In / Out CTA */}
+        {/* My Cloud Resumes Drawer Button */}
         <button
-          onClick={() => void handleAuthAction()}
+          onClick={onOpenCloudResumes}
           className="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-xs font-medium text-slate-200 border border-slate-800 transition"
-          title={user ? `Signed in as ${user.email}` : 'Sign in with Google or Email'}
+          title="Open My Cloud Resumes"
         >
-          {user ? (
-            <>
-              <LogOut className="w-3.5 h-3.5 text-amber-400" />
-              <span>{user.displayName?.split(' ')[0] || user.email?.split('@')[0] || 'Account'}</span>
-            </>
+          {!isOnline ? (
+            <CloudOff className="w-3.5 h-3.5 text-amber-400" />
+          ) : syncStatus === 'syncing' ? (
+            <Loader2 className="w-3.5 h-3.5 text-cyan-400 animate-spin" />
           ) : (
-            <>
-              <LogIn className="w-3.5 h-3.5 text-indigo-400" />
-              <span>Sign In</span>
-            </>
+            <Cloud className="w-3.5 h-3.5 text-indigo-400" />
           )}
+          <span className="hidden xl:inline">Cloud</span>
         </button>
+
+        {/* User Avatar / Status Pill */}
+        {user ? (
+          <div className="relative hidden md:block">
+            <button
+              onClick={() => {
+                setShowAccountMenu((prev) => !prev);
+                setShowMenu(false);
+              }}
+              className="flex items-center gap-2 pl-1.5 pr-2.5 py-1 rounded-full bg-slate-900 hover:bg-slate-800 border border-slate-800 transition"
+              title={`${user.email} — ${getSyncLabel()}`}
+            >
+              <div className="relative">
+                {user.photoURL ? (
+                  <img
+                    src={user.photoURL}
+                    alt={displayName}
+                    className="w-6 h-6 rounded-full object-cover border border-slate-700"
+                    referrerPolicy="no-referrer"
+                  />
+                ) : (
+                  <div className="w-6 h-6 rounded-full bg-gradient-to-br from-indigo-500 to-cyan-500 text-[10px] font-bold text-white flex items-center justify-center">
+                    {initials}
+                  </div>
+                )}
+                <span
+                  className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-slate-950 ${getStatusDotColor()}`}
+                />
+              </div>
+              <div className="text-left leading-tight">
+                <p className="text-[11px] font-semibold text-slate-200 max-w-[90px] truncate">
+                  {displayName}
+                </p>
+                <p className="text-[9px] text-slate-400">{getSyncLabel()}</p>
+              </div>
+            </button>
+
+            {showAccountMenu && (
+              <div className="absolute top-full right-0 mt-2 w-56 p-1.5 bg-slate-900 border border-slate-800 rounded-xl shadow-2xl z-40 space-y-1">
+                <div className="px-3 py-2 border-b border-slate-800">
+                  <p className="text-xs font-bold text-white truncate">{displayName}</p>
+                  <p className="text-[11px] text-slate-400 truncate">{user.email}</p>
+                  <div className="flex items-center gap-1.5 mt-1 text-[10px]">
+                    {isVerified ? (
+                      <span className="inline-flex items-center gap-1 text-emerald-400">
+                        <CheckCircle2 className="w-3 h-3" /> Verified • {getSyncLabel()}
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 text-amber-400">
+                        <ShieldAlert className="w-3 h-3" /> Email unverified
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                {!isVerified && (
+                  <button
+                    onClick={() => {
+                      setShowAccountMenu(false);
+                      onOpenAuth();
+                    }}
+                    className="w-full text-left px-3 py-2 rounded-lg text-xs text-amber-300 hover:bg-slate-800 transition flex items-center gap-2"
+                  >
+                    <ShieldAlert className="w-4 h-4 text-amber-400" /> Verify Email Address
+                  </button>
+                )}
+
+                <button
+                  onClick={() => {
+                    setShowAccountMenu(false);
+                    onOpenCloudResumes();
+                  }}
+                  className="w-full text-left px-3 py-2 rounded-lg text-xs text-slate-200 hover:bg-slate-800 transition flex items-center gap-2"
+                >
+                  <Cloud className="w-4 h-4 text-indigo-400" /> My Cloud Resumes
+                </button>
+
+                <button
+                  onClick={() => void handleSignOut()}
+                  className="w-full text-left px-3 py-2 rounded-lg text-xs text-rose-400 hover:bg-rose-500/10 transition flex items-center gap-2"
+                >
+                  <LogOut className="w-4 h-4" /> Sign Out
+                </button>
+              </div>
+            )}
+          </div>
+        ) : (
+          <button
+            onClick={onOpenAuth}
+            className="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-900 hover:bg-slate-800 text-xs font-medium text-slate-200 border border-slate-800 transition"
+            title="Sign in with Google or Email"
+          >
+            <LogIn className="w-3.5 h-3.5 text-indigo-400" />
+            <span>Sign In</span>
+          </button>
+        )}
 
         {/* Export PDF Primary CTA */}
         <button
@@ -193,14 +327,17 @@ export const Header: React.FC<HeaderProps> = ({
         {/* More Actions Menu */}
         <div className="relative">
           <button
-            onClick={() => setShowMenu(!showMenu)}
+            onClick={() => {
+              setShowMenu(!showMenu);
+              setShowAccountMenu(false);
+            }}
             className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition border border-transparent hover:border-slate-700"
           >
             <MoreVertical className="w-4 h-4" />
           </button>
 
           {showMenu && (
-            <div className="absolute top-full right-0 mt-2 w-48 p-1.5 bg-slate-900 border border-slate-800 rounded-xl shadow-2xl z-40 space-y-1 animate-in fade-in">
+            <div className="absolute top-full right-0 mt-2 w-52 p-1.5 bg-slate-900 border border-slate-800 rounded-xl shadow-2xl z-40 space-y-1 animate-in fade-in">
               <button
                 onClick={() => {
                   scanInputRef.current?.click();
@@ -209,6 +346,15 @@ export const Header: React.FC<HeaderProps> = ({
                 className="w-full text-left px-3 py-2 rounded-lg text-xs text-cyan-300 hover:bg-slate-800 transition flex items-center gap-2"
               >
                 <UploadCloud className="w-4 h-4 text-cyan-400" /> Scan PDF Resume
+              </button>
+              <button
+                onClick={() => {
+                  setShowMenu(false);
+                  onOpenCloudResumes();
+                }}
+                className="w-full text-left px-3 py-2 rounded-lg text-xs text-slate-200 hover:bg-slate-800 transition flex items-center gap-2"
+              >
+                <Cloud className="w-4 h-4 text-indigo-400" /> My Cloud Resumes
               </button>
               <button
                 onClick={handleExportJson}
@@ -225,8 +371,12 @@ export const Header: React.FC<HeaderProps> = ({
               <div className="border-t border-slate-800 my-1" />
               <button
                 onClick={() => {
-                  void handleAuthAction();
                   setShowMenu(false);
+                  if (user) {
+                    void handleSignOut();
+                  } else {
+                    onOpenAuth();
+                  }
                 }}
                 className="w-full text-left px-3 py-2 rounded-lg text-xs text-slate-300 hover:bg-slate-800 hover:text-white transition flex items-center gap-2"
               >
@@ -266,7 +416,6 @@ export const Header: React.FC<HeaderProps> = ({
           className="hidden"
         />
       </div>
-      <AuthModal isOpen={isAuthOpen} onClose={() => setIsAuthOpen(false)} />
     </header>
   );
 };

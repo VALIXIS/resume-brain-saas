@@ -1,16 +1,40 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import { Resume, TemplateId, AtsRecommendation } from './core/types/resume';
-import { loadSavedResume, saveResume, resetToSampleResume } from './core/services/storageService';
+import { useState, useEffect, useMemo, useRef } from 'react';
+import { User } from 'firebase/auth';
+import {
+  CURRENT_RESUME_SCHEMA_VERSION,
+  Resume,
+  TemplateId,
+  AtsRecommendation,
+} from './core/types/resume';
+import {
+  getPendingCloudSyncQueue,
+  loadSavedResume,
+  queuePendingCloudSync,
+  removePendingCloudSync,
+  resetToSampleResume,
+  saveResume,
+} from './core/services/storageService';
+import {
+  isUserVerifiedForSync,
+  onAuthChange,
+  uploadResumeToCloud,
+} from './core/services/firebaseService';
 import { calculateAtsScore } from './core/engines/atsEngine';
-import { extractTextFromPdf, parseResumeText } from './core/engines/resumeParserEngine';
+import {
+  extractTextFromPdf,
+  parseResumeText,
+  PdfExtractionProgress,
+} from './core/engines/resumeParserEngine';
 import { parseResumeWithAI } from './core/services/aiService';
 import { LandingScreen } from './components/home/LandingScreen';
 import { ScanningScreen } from './components/scanner/ScanningScreen';
-import { Header } from './components/layout/Header';
+import { CloudSyncStatus, Header } from './components/layout/Header';
 import { EditorPane } from './components/editor/EditorPane';
 import { PreviewPane } from './components/layout/PreviewPane';
 import { AtsRadarModal } from './components/ats/AtsRadarModal';
 import { JobMatcherModal } from './components/ats/JobMatcherModal';
+import { AuthModal } from './components/auth/AuthModal';
+import { CloudResumesModal } from './components/cloud/CloudResumesModal';
 import { Edit3, Eye } from 'lucide-react';
 
 export function App() {
@@ -18,20 +42,125 @@ export function App() {
   const [resume, setResume] = useState<Resume>(loadSavedResume);
   const [isRadarOpen, setIsRadarOpen] = useState(false);
   const [isJobMatcherOpen, setIsJobMatcherOpen] = useState(false);
+  const [isAuthOpen, setIsAuthOpen] = useState(false);
+  const [isCloudOpen, setIsCloudOpen] = useState(false);
   const [mobileTab, setMobileTab] = useState<'editor' | 'preview'>('editor');
   const [scanningFileName, setScanningFileName] = useState('resume_document.pdf');
+  const [scanProgress, setScanProgress] = useState<PdfExtractionProgress | null>(null);
   const [pendingParsedResume, setPendingParsedResume] = useState<Resume | null>(null);
+
+  const [user, setUser] = useState<User | null>(null);
+  const [isOnline, setIsOnline] = useState<boolean>(
+    typeof navigator !== 'undefined' ? navigator.onLine : true,
+  );
+  const [syncStatus, setSyncStatus] = useState<CloudSyncStatus>('idle');
+  const skipNextAutoSyncRef = useRef(true);
+
+  useEffect(() => {
+    return onAuthChange((u) => {
+      setUser(u);
+      if (!u) {
+        setSyncStatus('idle');
+      } else if (!isUserVerifiedForSync(u)) {
+        setSyncStatus('unverified');
+      }
+    });
+  }, []);
+
+  useEffect(() => {
+    const handleOnline = () => setIsOnline(true);
+    const handleOffline = () => {
+      setIsOnline(false);
+      setSyncStatus('offline');
+    };
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
+  }, []);
 
   // Auto-save active resume to localStorage
   useEffect(() => {
     saveResume(resume);
   }, [resume]);
 
+  // Flush offline cloud queue when online and verified
+  useEffect(() => {
+    if (!user || !isUserVerifiedForSync(user) || !isOnline) return;
+    const pending = getPendingCloudSyncQueue();
+    if (pending.length === 0) return;
+
+    let cancelled = false;
+    (async () => {
+      setSyncStatus('syncing');
+      for (const item of pending) {
+        if (cancelled) return;
+        try {
+          await uploadResumeToCloud(item);
+          removePendingCloudSync(item.id);
+        } catch {
+          if (!cancelled) setSyncStatus('error');
+          return;
+        }
+      }
+      if (!cancelled) setSyncStatus('synced');
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [user, isOnline]);
+
+  // Debounced Cloud Auto-Save (2.5s) when signed in & verified
+  useEffect(() => {
+    if (skipNextAutoSyncRef.current) {
+      skipNextAutoSyncRef.current = false;
+      return;
+    }
+    if (!user) return;
+    if (!isUserVerifiedForSync(user)) {
+      setSyncStatus('unverified');
+      return;
+    }
+    if (!isOnline) {
+      queuePendingCloudSync(resume);
+      setSyncStatus('offline');
+      return;
+    }
+
+    const timer = window.setTimeout(async () => {
+      setSyncStatus('syncing');
+      try {
+        await uploadResumeToCloud(resume);
+        removePendingCloudSync(resume.id);
+        setSyncStatus('synced');
+      } catch {
+        queuePendingCloudSync(resume);
+        setSyncStatus('error');
+      }
+    }, 2500);
+
+    return () => window.clearTimeout(timer);
+  }, [resume, user, isOnline]);
+
   // Recalculate ATS score dynamically as user edits
   const atsResult = useMemo(() => calculateAtsScore(resume), [resume]);
 
+  const updateResumeWithTimestamp = (updater: Resume | ((prev: Resume) => Resume)) => {
+    setResume((prev) => {
+      const next = typeof updater === 'function' ? updater(prev) : updater;
+      return {
+        ...next,
+        schemaVersion: CURRENT_RESUME_SCHEMA_VERSION,
+        updatedAt: new Date().toISOString(),
+      };
+    });
+  };
+
   const handleTemplateChange = (templateId: TemplateId) => {
-    setResume((prev) => ({ ...prev, templateId }));
+    updateResumeWithTimestamp((prev) => ({ ...prev, templateId }));
   };
 
   // Upload & Scan Resume Flow
@@ -43,16 +172,26 @@ export function App() {
     }
 
     setPendingParsedResume(null);
+    setScanProgress(null);
     setScanningFileName(file.name);
     setCurrentScreen('scanning');
 
     try {
       let rawText = '';
       if (file.type === 'application/pdf' || lowerName.endsWith('.pdf')) {
-        rawText = await extractTextFromPdf(file);
+        rawText = await extractTextFromPdf(file, (progress) => setScanProgress(progress));
       } else {
+        setScanProgress({ page: 1, totalPages: 1, stage: 'Reading text document...' });
         rawText = await file.text();
       }
+
+      setScanProgress((prev) => ({
+        page: prev?.totalPages ?? 1,
+        totalPages: prev?.totalPages ?? 1,
+        stage: navigator.onLine
+          ? 'Structuring resume sections with AI...'
+          : 'Offline mode: running local heuristic parser...',
+      }));
 
       const parsed = await parseResumeWithAI(rawText);
       setPendingParsedResume(parsed);
@@ -66,19 +205,21 @@ export function App() {
 
   const handleScanAnimationFinished = () => {
     if (pendingParsedResume) {
-      setResume(pendingParsedResume);
+      updateResumeWithTimestamp(pendingParsedResume);
       setPendingParsedResume(null);
     }
     setCurrentScreen('workspace');
   };
 
   const handleStartBlank = () => {
+    const now = new Date().toISOString();
     const blank: Resume = {
+      schemaVersion: CURRENT_RESUME_SCHEMA_VERSION,
       id: `resume_${Date.now()}`,
       title: 'My Resume',
       templateId: 'modern_classic',
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
+      createdAt: now,
+      updatedAt: now,
       personalInfo: {
         fullName: '',
         jobTitle: '',
@@ -117,7 +258,7 @@ export function App() {
         desc = desc.replace(/\bhandled\b/gi, 'directed');
         return { ...exp, description: desc };
       });
-      setResume((prev) => ({ ...prev, experiences: updatedExperiences }));
+      updateResumeWithTimestamp((prev) => ({ ...prev, experiences: updatedExperiences }));
     }
   };
 
@@ -139,6 +280,8 @@ export function App() {
       <ScanningScreen
         fileName={scanningFileName}
         isReady={pendingParsedResume !== null}
+        extractionProgress={scanProgress}
+        isOffline={!isOnline}
         onScanFinished={handleScanAnimationFinished}
       />
     );
@@ -151,9 +294,14 @@ export function App() {
       <Header
         resume={resume}
         atsResult={atsResult}
+        user={user}
+        isOnline={isOnline}
+        syncStatus={syncStatus}
         onOpenRadar={() => setIsRadarOpen(true)}
         onOpenJobMatcher={() => setIsJobMatcherOpen(true)}
-        onUpdateResume={setResume}
+        onOpenCloudResumes={() => setIsCloudOpen(true)}
+        onOpenAuth={() => setIsAuthOpen(true)}
+        onUpdateResume={updateResumeWithTimestamp}
         onGoHome={() => setCurrentScreen('landing')}
         onUploadFile={handleUploadResumeFile}
       />
@@ -182,7 +330,7 @@ export function App() {
       <main className="flex-1 flex overflow-hidden">
         {/* Editor Pane (Left) */}
         <div className={`w-full lg:w-1/2 h-full print:hidden ${mobileTab === 'editor' ? 'block' : 'hidden lg:block'}`}>
-          <EditorPane resume={resume} onChange={setResume} />
+          <EditorPane resume={resume} onChange={updateResumeWithTimestamp} />
         </div>
 
         {/* Live Preview Pane (Right) */}
@@ -204,6 +352,35 @@ export function App() {
         isOpen={isJobMatcherOpen}
         onClose={() => setIsJobMatcherOpen(false)}
         resume={resume}
+      />
+
+      {/* Auth Modal */}
+      <AuthModal
+        isOpen={isAuthOpen}
+        onClose={() => setIsAuthOpen(false)}
+        currentUser={user}
+        onUserRefreshed={(u) => {
+          setUser(u);
+          if (u && isUserVerifiedForSync(u)) {
+            setSyncStatus('idle');
+          }
+        }}
+      />
+
+      {/* My Cloud Resumes Drawer */}
+      <CloudResumesModal
+        isOpen={isCloudOpen}
+        onClose={() => setIsCloudOpen(false)}
+        user={user}
+        currentResume={resume}
+        isOnline={isOnline}
+        onLoadResume={(loaded) => {
+          skipNextAutoSyncRef.current = true;
+          setResume(loaded);
+          setSyncStatus('synced');
+        }}
+        onOpenAuth={() => setIsAuthOpen(true)}
+        onSyncSuccess={() => setSyncStatus('synced')}
       />
     </div>
   );
