@@ -76,6 +76,7 @@ export function App() {
     typeof navigator !== 'undefined' ? navigator.onLine : true,
   );
   const [syncStatus, setSyncStatus] = useState<CloudSyncStatus>('idle');
+  const [syncError, setSyncError] = useState<string | null>(null);
   const [localSaveStatus, setLocalSaveStatus] = useState<'saved' | 'saving'>('saved');
   const skipNextAutoSyncRef = useRef(true);
   const skipNextLocalSaveRef = useRef(true);
@@ -85,8 +86,10 @@ export function App() {
       setUser(u);
       if (!u) {
         setSyncStatus('idle');
+        setSyncError(null);
       } else if (!isUserVerifiedForSync(u)) {
         setSyncStatus('unverified');
+        setSyncError(null);
       }
     });
   }, []);
@@ -142,12 +145,18 @@ export function App() {
         try {
           await uploadResumeToCloud(item);
           removePendingCloudSync(item.id);
-        } catch {
-          if (!cancelled) setSyncStatus('error');
+        } catch (err) {
+          if (!cancelled) {
+            setSyncStatus('error');
+            setSyncError(err instanceof Error ? err.message : 'Cloud sync failed');
+          }
           return;
         }
       }
-      if (!cancelled) setSyncStatus('synced');
+      if (!cancelled) {
+        setSyncStatus('synced');
+        setSyncError(null);
+      }
     })();
 
     return () => {
@@ -174,13 +183,15 @@ export function App() {
 
     const timer = window.setTimeout(async () => {
       setSyncStatus('syncing');
+      setSyncError(null);
       try {
         await uploadResumeToCloud(resume);
         removePendingCloudSync(resume.id);
         setSyncStatus('synced');
-      } catch {
+      } catch (err) {
         queuePendingCloudSync(resume);
         setSyncStatus('error');
+        setSyncError(err instanceof Error ? err.message : 'Cloud sync failed');
       }
     }, 2500);
 
@@ -418,6 +429,8 @@ export function App() {
             <span>
               {!isOnline
                 ? 'Offline mode active — your edits are saved locally and queued for cloud sync.'
+                : syncError
+                ? `Cloud sync error: ${syncError} — your local draft is safe.`
                 : 'Cloud sync timed out or failed — your local draft is safe.'}
             </span>
           </div>
@@ -426,12 +439,14 @@ export function App() {
               type="button"
               onClick={async () => {
                 setSyncStatus('syncing');
+                setSyncError(null);
                 try {
                   await uploadResumeToCloud(resume);
                   removePendingCloudSync(resume.id);
                   setSyncStatus('synced');
-                } catch {
+                } catch (err) {
                   setSyncStatus('error');
+                  setSyncError(err instanceof Error ? err.message : 'Cloud sync failed');
                 }
               }}
               className="shrink-0 px-2.5 py-0.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-[11px] font-semibold text-amber-100 flex items-center gap-1 transition"
