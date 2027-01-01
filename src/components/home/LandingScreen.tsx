@@ -431,7 +431,7 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
             {
               icon: Zap,
               title: 'Cover Letter & LinkedIn DM',
-              desc: 'Generate tailored outreach in Executive, Startup, Technical, or Academic tones.',
+              desc: 'Draft full cover letters or crisp LinkedIn recruiter DMs in Executive, Startup, Technical, or Academic tones from your resume.',
               accent: 'text-indigo-400',
             },
             {

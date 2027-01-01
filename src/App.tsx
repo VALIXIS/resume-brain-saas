@@ -344,6 +344,16 @@ export function App() {
   };
 
   const handleGatedExportPdf = () => {
+    if (!user) {
+      setToast({
+        id: String(Date.now()),
+        message: 'Please sign in first to export your PDF resume.',
+        variant: 'info',
+      });
+      setAuthModalMode('signin');
+      setIsAuthOpen(true);
+      return;
+    }
     const result = consumeExportCredit();
     if (!result.allowed) {
       setEmptyCreditPrompt(true);

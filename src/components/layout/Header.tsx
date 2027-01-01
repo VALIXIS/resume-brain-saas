@@ -182,6 +182,17 @@ export const Header: React.FC<HeaderProps> = ({
           <span className="hidden md:inline">Job Match</span>
         </button>
 
+        {/* Cover Letter & LinkedIn DM Trigger */}
+        <button
+          onClick={onOpenCoverLetter}
+          aria-label="Open Cover Letter and LinkedIn DM Generator"
+          className="hidden sm:flex items-center gap-1.5 px-2 sm:px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-xs font-medium text-slate-200 border border-slate-800 transition min-h-[36px] whitespace-nowrap shrink-0"
+          title="Generate Cover Letter & LinkedIn DM"
+        >
+          <FileText className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+          <span className="hidden lg:inline">Cover Letter</span>
+        </button>
+
         {/* Theme Toggle (Light / Dark) */}
         {onToggleTheme && (
           <button
@@ -195,17 +206,17 @@ export const Header: React.FC<HeaderProps> = ({
           </button>
         )}
 
-        {/* Export Credits Badge */}
+        {/* Export Credits Button */}
         {onOpenPricing && exportCredits !== undefined && (
           <button
             type="button"
             onClick={onOpenPricing}
             aria-label="Open export credits and pricing"
             className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-[11px] font-semibold text-emerald-300 border border-emerald-500/30 transition min-h-[36px] whitespace-nowrap shrink-0"
-            title="Available Export Credits (₹50 per output)"
+            title="Export Credits (₹50 per output)"
           >
             <CreditCard className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-            <span>{exportCredits} Credits</span>
+            <span>Credits</span>
           </button>
         )}
 
