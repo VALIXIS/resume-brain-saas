@@ -232,6 +232,16 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
                 <span>Open Workspace</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
+              {onSignOut && (
+                <button
+                  type="button"
+                  onClick={onSignOut}
+                  className="px-5 py-2.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-xs font-bold text-rose-300 transition flex items-center gap-2"
+                >
+                  <LogOut className="w-4 h-4" />
+                  <span>Sign Out</span>
+                </button>
+              )}
             </>
           ) : (
             onOpenAuth && (

@@ -296,33 +296,27 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             <>
               {mode !== 'forgot' && (
                 <>
-                  {/* Mode Tabs */}
-                  <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-950 border border-slate-800">
-                    <button
-                      type="button"
-                      onClick={() => switchMode('signin')}
-                      className={`py-2 rounded-lg text-xs font-semibold transition ${
-                        mode === 'signin'
-                          ? 'bg-indigo-600 text-white shadow'
-                          : 'text-slate-400 hover:text-slate-200'
-                      }`}
-                    >
-                      Sign In
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => switchMode('signup')}
-                      className={`py-2 rounded-lg text-xs font-semibold transition ${
-                        mode === 'signup'
-                          ? 'bg-indigo-600 text-white shadow'
-                          : 'text-slate-400 hover:text-slate-200'
-                      }`}
-                    >
-                      Create Account
-                    </button>
-                  </div>
+                  {/* Mode Tabs shown in Sign Up view for full registration options */}
+                  {mode === 'signup' && (
+                    <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-950 border border-slate-800">
+                      <button
+                        type="button"
+                        onClick={() => switchMode('signin')}
+                        className="py-2 rounded-lg text-xs font-semibold transition text-slate-400 hover:text-slate-200"
+                      >
+                        Sign In
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => switchMode('signup')}
+                        className="py-2 rounded-lg text-xs font-semibold transition bg-indigo-600 text-white shadow"
+                      >
+                        Create Account
+                      </button>
+                    </div>
+                  )}
 
-                  {/* Google Sign-In */}
+                  {/* Google Sign-In / Sign-Up */}
                   <button
                     type="button"
                     disabled={loading || !configured}
@@ -451,6 +445,19 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                       : 'Send Password Reset Link'}
                   </span>
                 </button>
+
+                {mode === 'signin' && (
+                  <p className="text-center text-[11px] text-slate-400 pt-1">
+                    New to Resume Brain?{' '}
+                    <button
+                      type="button"
+                      onClick={() => switchMode('signup')}
+                      className="text-indigo-400 hover:text-indigo-300 font-semibold underline"
+                    >
+                      Create a free account
+                    </button>
+                  </p>
+                )}
 
                 {mode === 'forgot' && (
                   <button
