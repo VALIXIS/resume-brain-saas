@@ -18,7 +18,7 @@ export const Logo: React.FC<LogoProps> = ({
   return (
     <div
       onClick={onClick}
-      className={`inline-flex items-center gap-2.5 select-none ${onClick ? 'cursor-pointer hover:opacity-90 transition' : ''} ${className}`}
+      className={`inline-flex items-center gap-1.5 sm:gap-2.5 select-none ${onClick ? 'cursor-pointer hover:opacity-90 transition' : ''} ${className}`}
     >
       {/* High-Tech Vector Icon */}
       <div
@@ -54,10 +54,10 @@ export const Logo: React.FC<LogoProps> = ({
       {/* Brand Text */}
       <div className="flex flex-col">
         <div className="flex items-center gap-1.5 leading-none">
-          <span className={`font-extrabold tracking-tight text-white ${size === 'sm' ? 'text-sm' : size === 'lg' ? 'text-2xl' : 'text-base'}`}>
+          <span className={`font-extrabold tracking-tight text-white ${size === 'sm' ? 'text-xs sm:text-sm' : size === 'lg' ? 'text-2xl' : 'text-base'}`}>
             Resume<span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 via-indigo-300 to-cyan-400">Brain</span>
           </span>
-          <span className="text-[9px] uppercase tracking-wider font-extrabold px-1.5 py-0.5 rounded bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 leading-none">
+          <span className={`text-[9px] uppercase tracking-wider font-extrabold px-1.5 py-0.5 rounded bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 leading-none ${size === 'sm' ? 'hidden sm:inline-block' : ''}`}>
             AI SaaS
           </span>
         </div>

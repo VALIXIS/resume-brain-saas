@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import { User } from 'firebase/auth';
 import { Logo } from '../common/Logo';
 import { ALL_TEMPLATES, TemplateRenderer } from '../templates/TemplateRenderer';
 import { LegalModal, LegalTab } from '../legal/LegalModal';
@@ -16,27 +17,45 @@ import {
   Target,
   Zap,
   Eye,
+  LogIn,
+  LogOut,
+  Cloud,
+  CreditCard,
+  HardDrive,
 } from 'lucide-react';
 
 interface LandingScreenProps {
+  user?: User | null;
+  exportCredits?: number;
   onStartBlank: () => void;
   onStartSample: () => void;
   onStartRolePreset?: (role: 'swe' | 'pm' | 'data' | 'fresher') => void;
   onUploadFile: (file: File) => void;
   onOpenWorkspace: (templateId?: TemplateId) => void;
+  onOpenAuth?: () => void;
+  onOpenCloudResumes?: () => void;
+  onOpenPricing?: () => void;
+  onSignOut?: () => void;
 }
 
 export const LandingScreen: React.FC<LandingScreenProps> = ({
+  user,
+  exportCredits = 2,
   onStartBlank,
   onStartSample,
   onStartRolePreset,
   onUploadFile,
   onOpenWorkspace,
+  onOpenAuth,
+  onOpenCloudResumes,
+  onOpenPricing,
+  onSignOut,
 }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [previewTemplateId, setPreviewTemplateId] = useState<TemplateId>('modern_classic');
   const [legalTab, setLegalTab] = useState<LegalTab | null>(null);
+  const [showAccountMenu, setShowAccountMenu] = useState(false);
 
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
@@ -57,23 +76,114 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans selection:bg-indigo-500 selection:text-white">
       {/* Top Navbar */}
-      <nav className="h-16 px-4 sm:px-8 lg:px-12 border-b border-slate-900 bg-slate-950/80 backdrop-blur-md flex items-center justify-between gap-3 sticky top-0 z-40">
-        <Logo size="md" className="shrink-0" />
+      <nav className="h-16 px-3 sm:px-8 lg:px-12 border-b border-slate-900 bg-slate-950/80 backdrop-blur-md flex items-center justify-between gap-2 sticky top-0 z-40">
+        <Logo size="sm" showTagline={false} className="shrink-0 sm:hidden" />
+        <Logo size="md" className="hidden sm:flex shrink-0" />
 
         <div className="hidden lg:flex items-center gap-6 xl:gap-8 text-xs font-semibold text-slate-400 whitespace-nowrap">
           <a href="#templates" className="hover:text-white transition">7 ATS Templates</a>
           <a href="#radar" className="hover:text-white transition">ATS Radar</a>
-          <a href="#ai-engine" className="hover:text-white transition">Dual-Shield AI</a>
-          <a href="#security" className="hover:text-white transition">Zero-Breach Privacy</a>
+          <a href="#credits-saving" className="hover:text-white transition">Credits & Saving</a>
+          <a href="#security" className="hover:text-white transition">Privacy</a>
         </div>
 
-        <button
-          onClick={() => onOpenWorkspace()}
-          className="flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-xs font-bold text-white border border-slate-800 transition hover:border-slate-700 whitespace-nowrap shrink-0"
-        >
-          <span>Open Workspace</span>
-          <ArrowRight className="w-3.5 h-3.5" />
-        </button>
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          {/* Credits Pill */}
+          {onOpenPricing && (
+            <button
+              type="button"
+              onClick={onOpenPricing}
+              className="flex items-center gap-1 px-2 sm:px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-[11px] sm:text-xs font-semibold text-emerald-300 border border-emerald-500/30 transition whitespace-nowrap"
+              title="View Export Credits & ₹50 Pricing"
+            >
+              <CreditCard className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+              <span>{exportCredits}</span>
+              <span className="hidden sm:inline">Credits</span>
+            </button>
+          )}
+
+          {/* Sign-In / Account Toggle Button */}
+          {user ? (
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setShowAccountMenu((p) => !p)}
+                className="flex items-center gap-1.5 px-2 sm:px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-[11px] sm:text-xs font-semibold text-slate-200 border border-slate-800 transition whitespace-nowrap"
+              >
+                <span className="w-2 h-2 rounded-full bg-emerald-400" />
+                <span className="max-w-[68px] sm:max-w-[90px] truncate">
+                  {user.displayName || user.email?.split('@')[0] || 'Account'}
+                </span>
+              </button>
+              {showAccountMenu && (
+                <div className="absolute top-full right-0 mt-2 w-52 p-1.5 bg-slate-900 border border-slate-800 rounded-xl shadow-2xl z-50 space-y-1">
+                  <div className="px-3 py-2 border-b border-slate-800">
+                    <p className="text-xs font-bold text-white truncate">
+                      {user.displayName || 'Signed In'}
+                    </p>
+                    <p className="text-[11px] text-slate-400 truncate">{user.email}</p>
+                  </div>
+                  {onOpenCloudResumes && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowAccountMenu(false);
+                        onOpenCloudResumes();
+                      }}
+                      className="w-full text-left px-3 py-2 rounded-lg text-xs text-slate-200 hover:bg-slate-800 flex items-center gap-2"
+                    >
+                      <Cloud className="w-3.5 h-3.5 text-indigo-400" /> My Cloud Resumes
+                    </button>
+                  )}
+                  {onOpenPricing && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowAccountMenu(false);
+                        onOpenPricing();
+                      }}
+                      className="w-full text-left px-3 py-2 rounded-lg text-xs text-emerald-300 hover:bg-slate-800 flex items-center gap-2"
+                    >
+                      <CreditCard className="w-3.5 h-3.5 text-emerald-400" /> Credits ({exportCredits})
+                    </button>
+                  )}
+                  {onSignOut && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowAccountMenu(false);
+                        onSignOut();
+                      }}
+                      className="w-full text-left px-3 py-2 rounded-lg text-xs text-rose-400 hover:bg-rose-500/10 flex items-center gap-2"
+                    >
+                      <LogOut className="w-3.5 h-3.5" /> Sign Out
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+          ) : (
+            onOpenAuth && (
+              <button
+                type="button"
+                onClick={onOpenAuth}
+                className="flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-[11px] sm:text-xs font-semibold text-slate-200 border border-slate-800 transition whitespace-nowrap"
+              >
+                <LogIn className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+                <span>Sign In</span>
+              </button>
+            )
+          )}
+
+          <button
+            onClick={() => onOpenWorkspace()}
+            className="flex items-center gap-1 px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-[11px] sm:text-xs font-bold text-white transition shadow-md shadow-indigo-600/25 whitespace-nowrap shrink-0"
+          >
+            <span className="hidden sm:inline">Open Workspace</span>
+            <span className="sm:hidden">Workspace</span>
+            <ArrowRight className="w-3.5 h-3.5 shrink-0" />
+          </button>
+        </div>
       </nav>
 
       <main className="flex-1">
@@ -448,7 +558,114 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
         </div>
       </section>
 
-      {/* Feature Section 3: Security & Privacy */}
+      {/* Feature Section 3: Credits & Saving Procedure */}
+      <section id="credits-saving" className="px-6 sm:px-12 py-16 border-t border-slate-900 bg-slate-950/60">
+        <div className="max-w-5xl mx-auto">
+          <div className="text-center max-w-2xl mx-auto mb-10">
+            <span className="text-xs font-bold uppercase tracking-wider text-cyan-400 mb-2 block">
+              Transparent Pricing & Saving Workflow
+            </span>
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+              How Credits & Auto-Saving Work
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-400 mt-2">
+              Build, edit, and run ATS checks for free. Pay only when you export a final PDF—with automatic local & optional cloud saving.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            {/* Credits Card */}
+            <div className="p-6 rounded-2xl bg-slate-900/70 border border-slate-800 flex flex-col justify-between space-y-4">
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <div className="inline-flex items-center gap-2 text-sm font-bold text-white">
+                    <CreditCard className="w-4 h-4 text-emerald-400" />
+                    <span>Pay-Per-Export Credits</span>
+                  </div>
+                  <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-[11px] font-bold text-emerald-300">
+                    {exportCredits} Free Credits Included
+                  </span>
+                </div>
+                <ul className="space-y-2 text-xs text-slate-300">
+                  <li className="flex items-start gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                    <span><strong>2 Free Starter Exports</strong> when you start—no credit card required.</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                    <span><strong>₹50 per Resume Output</strong> (or ₹200 for 5 exports) with zero monthly subscriptions.</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                    <span>Editing, ATS Radar, Job Match, Cover Letter & STAR Coach are <strong>100% free</strong>.</span>
+                  </li>
+                </ul>
+              </div>
+              {onOpenPricing && (
+                <button
+                  type="button"
+                  onClick={onOpenPricing}
+                  className="w-full py-2.5 px-4 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/30 text-xs font-bold text-emerald-200 transition"
+                >
+                  View Export Credits & Pricing
+                </button>
+              )}
+            </div>
+
+            {/* Saving Procedure Card */}
+            <div className="p-6 rounded-2xl bg-slate-900/70 border border-slate-800 flex flex-col justify-between space-y-4">
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <div className="inline-flex items-center gap-2 text-sm font-bold text-white">
+                    <HardDrive className="w-4 h-4 text-indigo-400" />
+                    <span>2-Layer Saving Procedure</span>
+                  </div>
+                  <span className="px-2.5 py-0.5 rounded-full bg-indigo-500/10 border border-indigo-500/30 text-[11px] font-bold text-indigo-300">
+                    Local + Cloud Sync
+                  </span>
+                </div>
+                <ul className="space-y-2 text-xs text-slate-300">
+                  <li className="flex items-start gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-indigo-400 shrink-0 mt-0.5" />
+                    <span><strong>Instant Local Auto-Save:</strong> Every edit saves automatically in your browser (800ms debounce), even offline.</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-indigo-400 shrink-0 mt-0.5" />
+                    <span><strong>Optional Cloud Sync:</strong> Sign in on the homepage to back up resumes across Web and Mobile.</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-indigo-400 shrink-0 mt-0.5" />
+                    <span><strong>JSON Portability:</strong> Export or import raw JSON backups anytime inside the workspace.</span>
+                  </li>
+                </ul>
+              </div>
+              <div className="flex gap-2">
+                {user && onOpenCloudResumes ? (
+                  <button
+                    type="button"
+                    onClick={onOpenCloudResumes}
+                    className="w-full py-2.5 px-4 rounded-xl bg-indigo-600/20 hover:bg-indigo-600/30 border border-indigo-500/30 text-xs font-bold text-indigo-200 transition flex items-center justify-center gap-1.5"
+                  >
+                    <Cloud className="w-3.5 h-3.5" /> Open My Cloud Resumes
+                  </button>
+                ) : (
+                  onOpenAuth && (
+                    <button
+                      type="button"
+                      onClick={onOpenAuth}
+                      className="w-full py-2.5 px-4 rounded-xl bg-indigo-600/20 hover:bg-indigo-600/30 border border-indigo-500/30 text-xs font-bold text-indigo-200 transition flex items-center justify-center gap-1.5"
+                    >
+                      <LogIn className="w-3.5 h-3.5" /> Sign In for Cloud Sync
+                    </button>
+                  )
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Feature Section 4: Security & Privacy */}
       <section id="security" className="px-6 sm:px-12 py-16 border-t border-slate-900 bg-slate-950/40">
         <div className="max-w-4xl mx-auto text-center">
           <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center mx-auto mb-4">

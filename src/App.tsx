@@ -17,6 +17,7 @@ import {
 import {
   isUserVerifiedForSync,
   onAuthChange,
+  signOutUser,
   uploadResumeToCloud,
 } from './core/services/firebaseService';
 import { calculateAtsScore } from './core/engines/atsEngine';
@@ -361,18 +362,76 @@ export function App() {
   // Screen 1: High-Converting SaaS Landing Page
   if (currentScreen === 'landing') {
     return (
-      <LandingScreen
-        onStartBlank={handleStartBlank}
-        onStartSample={handleStartSample}
-        onStartRolePreset={handleStartRolePreset}
-        onUploadFile={handleUploadResumeFile}
-        onOpenWorkspace={(templateId) => {
-          if (templateId) {
-            updateResumeWithTimestamp((prev) => ({ ...prev, templateId }));
-          }
-          setCurrentScreen('workspace');
-        }}
-      />
+      <>
+        <LandingScreen
+          user={user}
+          exportCredits={exportCredits}
+          onStartBlank={handleStartBlank}
+          onStartSample={handleStartSample}
+          onStartRolePreset={handleStartRolePreset}
+          onUploadFile={handleUploadResumeFile}
+          onOpenWorkspace={(templateId) => {
+            if (templateId) {
+              updateResumeWithTimestamp((prev) => ({ ...prev, templateId }));
+            }
+            setCurrentScreen('workspace');
+          }}
+          onOpenAuth={() => setIsAuthOpen(true)}
+          onOpenCloudResumes={() => setIsCloudOpen(true)}
+          onOpenPricing={() => {
+            setEmptyCreditPrompt(false);
+            setIsPricingOpen(true);
+          }}
+          onSignOut={() => void signOutUser()}
+        />
+
+        <AuthModal
+          isOpen={isAuthOpen}
+          onClose={() => setIsAuthOpen(false)}
+          currentUser={user}
+          onUserRefreshed={(u) => {
+            setUser(u);
+            if (u && isUserVerifiedForSync(u)) {
+              setSyncStatus('idle');
+            }
+          }}
+        />
+
+        <CloudResumesModal
+          isOpen={isCloudOpen}
+          onClose={() => setIsCloudOpen(false)}
+          user={user}
+          currentResume={resume}
+          isOnline={isOnline}
+          onLoadResume={(loaded) => {
+            skipNextAutoSyncRef.current = true;
+            setResume(loaded);
+            setSyncStatus('synced');
+            setCurrentScreen('workspace');
+          }}
+          onOpenAuth={() => setIsAuthOpen(true)}
+          onSyncSuccess={() => setSyncStatus('synced')}
+        />
+
+        <PricingModal
+          isOpen={isPricingOpen}
+          onClose={() => {
+            setIsPricingOpen(false);
+            setEmptyCreditPrompt(false);
+          }}
+          emptyCreditPrompt={emptyCreditPrompt}
+          onCreditsUpdated={(c) => {
+            setExportCredits(c);
+            setToast({
+              id: String(Date.now()),
+              message: `Export credits updated (${c} available).`,
+              variant: 'success',
+            });
+          }}
+        />
+
+        <ToastBanner toast={toast} onDismiss={() => setToast(null)} />
+      </>
     );
   }
 
@@ -396,9 +455,6 @@ export function App() {
       <Header
         resume={resume}
         atsResult={atsResult}
-        user={user}
-        isOnline={isOnline}
-        syncStatus={syncStatus}
         localSaveStatus={localSaveStatus}
         theme={theme}
         onToggleTheme={toggleTheme}
@@ -414,8 +470,6 @@ export function App() {
         onOpenMockInterview={() => setIsMockInterviewOpen(true)}
         onOpenTranslator={() => setIsTranslatorOpen(true)}
         onOpenAiSettings={() => setIsAiSettingsOpen(true)}
-        onOpenCloudResumes={() => setIsCloudOpen(true)}
-        onOpenAuth={() => setIsAuthOpen(true)}
         onUpdateResume={updateResumeWithTimestamp}
         onGoHome={() => setCurrentScreen('landing')}
         onUploadFile={handleUploadResumeFile}

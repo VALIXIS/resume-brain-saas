@@ -1,5 +1,4 @@
 import React, { useState, useRef } from 'react';
-import { User } from 'firebase/auth';
 import { AtsResult, Resume } from '../../core/types/resume';
 import { exportResumeToPdf } from '../../core/services/pdfService';
 import {
@@ -7,15 +6,9 @@ import {
   migrateResumeSchema,
   resetToSampleResume,
 } from '../../core/services/storageService';
-import {
-  isUserVerifiedForSync,
-  logWebUsage,
-  signOutUser,
-} from '../../core/services/firebaseService';
+import { logWebUsage } from '../../core/services/firebaseService';
 import { Logo } from '../common/Logo';
 import {
-  Cloud,
-  CloudOff,
   Download,
   Target,
   Sparkles,
@@ -25,11 +18,6 @@ import {
   MoreVertical,
   Home,
   UploadCloud,
-  LogIn,
-  LogOut,
-  ShieldAlert,
-  CheckCircle2,
-  Loader2,
   FileText,
   MessageSquare,
   Languages,
@@ -44,9 +32,6 @@ export type CloudSyncStatus = 'idle' | 'syncing' | 'synced' | 'offline' | 'unver
 interface HeaderProps {
   resume: Resume;
   atsResult: AtsResult;
-  user: User | null;
-  isOnline: boolean;
-  syncStatus: CloudSyncStatus;
   localSaveStatus?: 'saved' | 'saving';
   theme?: 'dark' | 'light';
   onToggleTheme?: () => void;
@@ -59,8 +44,6 @@ interface HeaderProps {
   onOpenMockInterview: () => void;
   onOpenTranslator: () => void;
   onOpenAiSettings: () => void;
-  onOpenCloudResumes: () => void;
-  onOpenAuth: () => void;
   onUpdateResume: (resume: Resume) => void;
   onGoHome: () => void;
   onUploadFile: (file: File) => void;
@@ -69,9 +52,6 @@ interface HeaderProps {
 export const Header: React.FC<HeaderProps> = ({
   resume,
   atsResult,
-  user,
-  isOnline,
-  syncStatus,
   localSaveStatus = 'saved',
   theme = 'dark',
   onToggleTheme,
@@ -84,14 +64,11 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenMockInterview,
   onOpenTranslator,
   onOpenAiSettings,
-  onOpenCloudResumes,
-  onOpenAuth,
   onUpdateResume,
   onGoHome,
   onUploadFile,
 }) => {
   const [showMenu, setShowMenu] = useState(false);
-  const [showAccountMenu, setShowAccountMenu] = useState(false);
   const jsonInputRef = useRef<HTMLInputElement>(null);
   const scanInputRef = useRef<HTMLInputElement>(null);
 
@@ -102,16 +79,6 @@ export const Header: React.FC<HeaderProps> = ({
     }
     exportResumeToPdf(resume.personalInfo.fullName || 'Resume');
     void logWebUsage('pdf_export', { template: resume.templateId });
-  };
-
-  const handleSignOut = async () => {
-    setShowAccountMenu(false);
-    setShowMenu(false);
-    try {
-      await signOutUser();
-    } catch {
-      // Ignore sign-out error
-    }
   };
 
   const handleExportJson = () => {
@@ -161,38 +128,12 @@ export const Header: React.FC<HeaderProps> = ({
     return 'bg-rose-500/10 text-rose-400 border-rose-500/30';
   };
 
-  const isVerified = isUserVerifiedForSync(user);
-  const displayName = user?.displayName || user?.email?.split('@')[0] || 'Account';
-  const initials = displayName
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? '')
-    .join('') || 'RB';
-
-  const getStatusDotColor = () => {
-    if (!isOnline || syncStatus === 'offline') return 'bg-amber-400';
-    if (user && !isVerified) return 'bg-amber-400';
-    if (syncStatus === 'syncing') return 'bg-cyan-400 animate-pulse';
-    if (syncStatus === 'error') return 'bg-rose-400';
-    if (syncStatus === 'synced') return 'bg-emerald-400';
-    return 'bg-slate-400';
-  };
-
-  const getSyncLabel = () => {
-    if (!isOnline || syncStatus === 'offline') return 'Offline (Local)';
-    if (user && !isVerified) return 'Verify Email';
-    if (syncStatus === 'syncing') return 'Syncing...';
-    if (syncStatus === 'synced') return 'Cloud Synced';
-    if (syncStatus === 'error') return 'Sync Queued';
-    return 'Cloud Ready';
-  };
-
   return (
-    <header className="h-14 px-3 sm:px-6 bg-slate-950 border-b border-slate-800 flex items-center justify-between z-30 shrink-0 print:hidden">
+    <header className="h-14 px-2 sm:px-6 bg-slate-950 border-b border-slate-800 flex items-center justify-between gap-1.5 z-30 shrink-0 print:hidden">
       {/* Brand Logo & Home Navigation */}
-      <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-        <Logo size="sm" onClick={onGoHome} className="cursor-pointer shrink-0" />
+      <div className="flex items-center gap-1.5 sm:gap-3 shrink-0 min-w-0">
+        <Logo size="sm" showTagline={false} onClick={onGoHome} className="cursor-pointer shrink-0 sm:hidden" />
+        <Logo size="sm" onClick={onGoHome} className="cursor-pointer shrink-0 hidden sm:flex" />
         <button
           onClick={onGoHome}
           className="hidden lg:flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-400 hover:text-white hover:bg-slate-900 border border-transparent hover:border-slate-800 transition whitespace-nowrap shrink-0"
@@ -218,171 +159,28 @@ export const Header: React.FC<HeaderProps> = ({
       </div>
 
       {/* Action Center */}
-      <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-        {/* Upload & Scan New Resume CTA */}
-        <button
-          onClick={() => scanInputRef.current?.click()}
-          className="hidden lg:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-xs font-semibold text-slate-200 border border-slate-800 hover:border-indigo-500/40 transition whitespace-nowrap shrink-0"
-          title="Upload an existing PDF/TXT resume to scan & auto-fill"
-        >
-          <UploadCloud className="w-3.5 h-3.5 text-cyan-400" />
-          <span>Scan Resume</span>
-        </button>
-
+      <div className="flex items-center gap-1 sm:gap-2 shrink-0">
         {/* ATS Score Live Gauge Button */}
         <button
           onClick={onOpenRadar}
-          className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl border text-xs font-bold transition hover:scale-[1.02] shadow-sm whitespace-nowrap shrink-0 ${getBadgeStyle()}`}
+          className={`flex items-center gap-1 px-2 sm:px-3 py-1.5 rounded-xl border text-[11px] sm:text-xs font-bold transition hover:scale-[1.02] shadow-sm whitespace-nowrap shrink-0 ${getBadgeStyle()}`}
           title="Click to view ATS diagnostic radar"
         >
           <Sparkles className="w-3.5 h-3.5 animate-pulse shrink-0" />
-          <span>ATS: {score}/100</span>
-          <span className="text-[10px] opacity-80 hidden sm:inline">({atsResult.grade})</span>
+          <span className="hidden sm:inline">ATS: {score}/100</span>
+          <span className="sm:hidden">{score}</span>
+          <span className="text-[10px] opacity-80 hidden md:inline">({atsResult.grade})</span>
         </button>
 
         {/* Job Matcher Modal Trigger */}
         <button
           onClick={onOpenJobMatcher}
           aria-label="Open Job Description Matcher"
-          className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-xs font-medium text-slate-200 border border-slate-800 transition min-h-[36px] whitespace-nowrap shrink-0"
+          className="flex items-center gap-1.5 px-2 sm:px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-xs font-medium text-slate-200 border border-slate-800 transition min-h-[36px] whitespace-nowrap shrink-0"
         >
           <Target className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
           <span className="hidden md:inline">Job Match</span>
         </button>
-
-        {/* Cover Letter Modal Trigger */}
-        <button
-          onClick={onOpenCoverLetter}
-          aria-label="Open Cover Letter and LinkedIn DM Generator"
-          className="hidden xl:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-xs font-medium text-slate-200 border border-slate-800 transition min-h-[36px] whitespace-nowrap shrink-0"
-        >
-          <FileText className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
-          <span>Cover Letter</span>
-        </button>
-
-        {/* My Cloud Resumes Drawer Button */}
-        <button
-          onClick={onOpenCloudResumes}
-          className="hidden lg:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-xs font-medium text-slate-200 border border-slate-800 transition whitespace-nowrap shrink-0"
-          title="Open My Cloud Resumes"
-        >
-          {!isOnline ? (
-            <CloudOff className="w-3.5 h-3.5 text-amber-400" />
-          ) : syncStatus === 'syncing' ? (
-            <Loader2 className="w-3.5 h-3.5 text-cyan-400 animate-spin" />
-          ) : (
-            <Cloud className="w-3.5 h-3.5 text-indigo-400" />
-          )}
-          <span className="hidden xl:inline">Cloud</span>
-        </button>
-
-        {/* User Avatar / Status Pill */}
-        {user ? (
-          <div className="relative hidden md:block">
-            <button
-              onClick={() => {
-                setShowAccountMenu((prev) => !prev);
-                setShowMenu(false);
-              }}
-              className="flex items-center gap-2 pl-1.5 pr-2.5 py-1 rounded-full bg-slate-900 hover:bg-slate-800 border border-slate-800 transition"
-              title={`${user.email} — ${getSyncLabel()}`}
-            >
-              <div className="relative">
-                {user.photoURL ? (
-                  <img
-                    src={user.photoURL}
-                    alt={displayName}
-                    className="w-6 h-6 rounded-full object-cover border border-slate-700"
-                    referrerPolicy="no-referrer"
-                  />
-                ) : (
-                  <div className="w-6 h-6 rounded-full bg-gradient-to-br from-indigo-500 to-cyan-500 text-[10px] font-bold text-white flex items-center justify-center">
-                    {initials}
-                  </div>
-                )}
-                <span
-                  className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-slate-950 ${getStatusDotColor()}`}
-                />
-              </div>
-              <div className="text-left leading-tight">
-                <p className="text-[11px] font-semibold text-slate-200 max-w-[90px] truncate">
-                  {displayName}
-                </p>
-                <p className="text-[9px] text-slate-400">{getSyncLabel()}</p>
-              </div>
-            </button>
-
-            {showAccountMenu && (
-              <div className="absolute top-full right-0 mt-2 w-56 p-1.5 bg-slate-900 border border-slate-800 rounded-xl shadow-2xl z-40 space-y-1">
-                <div className="px-3 py-2 border-b border-slate-800">
-                  <p className="text-xs font-bold text-white truncate">{displayName}</p>
-                  <p className="text-[11px] text-slate-400 truncate">{user.email}</p>
-                  <div className="flex items-center gap-1.5 mt-1 text-[10px]">
-                    {isVerified ? (
-                      <span className="inline-flex items-center gap-1 text-emerald-400">
-                        <CheckCircle2 className="w-3 h-3" /> Verified • {getSyncLabel()}
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1 text-amber-400">
-                        <ShieldAlert className="w-3 h-3" /> Email unverified
-                      </span>
-                    )}
-                  </div>
-                </div>
-
-                {!isVerified && (
-                  <button
-                    onClick={() => {
-                      setShowAccountMenu(false);
-                      onOpenAuth();
-                    }}
-                    className="w-full text-left px-3 py-2 rounded-lg text-xs text-amber-300 hover:bg-slate-800 transition flex items-center gap-2"
-                  >
-                    <ShieldAlert className="w-4 h-4 text-amber-400" /> Verify Email Address
-                  </button>
-                )}
-
-                <button
-                  onClick={() => {
-                    setShowAccountMenu(false);
-                    onOpenCloudResumes();
-                  }}
-                  className="w-full text-left px-3 py-2 rounded-lg text-xs text-slate-200 hover:bg-slate-800 transition flex items-center gap-2"
-                >
-                  <Cloud className="w-4 h-4 text-indigo-400" /> My Cloud Resumes
-                </button>
-
-                {onOpenPricing && (
-                  <button
-                    onClick={() => {
-                      setShowAccountMenu(false);
-                      onOpenPricing();
-                    }}
-                    className="w-full text-left px-3 py-2 rounded-lg text-xs text-emerald-300 hover:bg-slate-800 transition flex items-center gap-2"
-                  >
-                    <CreditCard className="w-4 h-4 text-emerald-400" /> My Credits & Receipts ({exportCredits ?? 0})
-                  </button>
-                )}
-
-                <button
-                  onClick={() => void handleSignOut()}
-                  className="w-full text-left px-3 py-2 rounded-lg text-xs text-rose-400 hover:bg-rose-500/10 transition flex items-center gap-2"
-                >
-                  <LogOut className="w-4 h-4" /> Sign Out
-                </button>
-              </div>
-            )}
-          </div>
-        ) : (
-          <button
-            onClick={onOpenAuth}
-            className="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-900 hover:bg-slate-800 text-xs font-medium text-slate-200 border border-slate-800 transition"
-            title="Sign in with Google or Email"
-          >
-            <LogIn className="w-3.5 h-3.5 text-indigo-400" />
-            <span>Sign In</span>
-          </button>
-        )}
 
         {/* Theme Toggle (Light / Dark) */}
         {onToggleTheme && (
@@ -391,7 +189,7 @@ export const Header: React.FC<HeaderProps> = ({
             onClick={onToggleTheme}
             aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
             title={`Switch to ${theme === 'dark' ? 'Light' : 'Dark'} mode`}
-            className="p-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-800 transition min-w-[36px] min-h-[36px] flex items-center justify-center"
+            className="p-1.5 sm:p-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-800 transition min-w-[34px] min-h-[34px] sm:min-w-[36px] sm:min-h-[36px] flex items-center justify-center shrink-0"
           >
             {theme === 'dark' ? <Sun className="w-3.5 h-3.5 text-amber-400" /> : <Moon className="w-3.5 h-3.5 text-indigo-500" />}
           </button>
@@ -403,7 +201,7 @@ export const Header: React.FC<HeaderProps> = ({
             type="button"
             onClick={onOpenPricing}
             aria-label="Open export credits and pricing"
-            className="hidden xl:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-[11px] font-semibold text-emerald-300 border border-emerald-500/30 transition min-h-[36px] whitespace-nowrap shrink-0"
+            className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-[11px] font-semibold text-emerald-300 border border-emerald-500/30 transition min-h-[36px] whitespace-nowrap shrink-0"
             title="Available Export Credits (₹50 per output)"
           >
             <CreditCard className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
@@ -414,7 +212,7 @@ export const Header: React.FC<HeaderProps> = ({
         {/* Export PDF Primary CTA */}
         <button
           onClick={handleExportPdf}
-          className="flex items-center gap-1.5 px-3 sm:px-4 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white transition shadow-md shadow-indigo-600/25 whitespace-nowrap shrink-0 min-h-[36px]"
+          className="flex items-center gap-1 px-2.5 sm:px-4 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-[11px] sm:text-xs font-bold text-white transition shadow-md shadow-indigo-600/25 whitespace-nowrap shrink-0 min-h-[34px] sm:min-h-[36px]"
         >
           <Download className="w-3.5 h-3.5 shrink-0" />
           <span className="hidden sm:inline">Export PDF</span>
@@ -424,10 +222,7 @@ export const Header: React.FC<HeaderProps> = ({
         {/* More Actions Menu */}
         <div className="relative">
           <button
-            onClick={() => {
-              setShowMenu(!showMenu);
-              setShowAccountMenu(false);
-            }}
+            onClick={() => setShowMenu(!showMenu)}
             aria-label="Open more actions menu"
             aria-expanded={showMenu}
             className="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition border border-transparent hover:border-slate-700 min-w-[40px] min-h-[40px] flex items-center justify-center"
@@ -495,15 +290,6 @@ export const Header: React.FC<HeaderProps> = ({
               </button>
               <div className="border-t border-slate-800 my-1" />
               <button
-                onClick={() => {
-                  setShowMenu(false);
-                  onOpenCloudResumes();
-                }}
-                className="w-full text-left px-3 py-2 rounded-lg text-xs text-slate-200 hover:bg-slate-800 transition flex items-center gap-2"
-              >
-                <Cloud className="w-4 h-4 text-indigo-400" /> My Cloud Resumes
-              </button>
-              <button
                 onClick={handleExportJson}
                 className="w-full text-left px-3 py-2 rounded-lg text-xs text-slate-300 hover:bg-slate-800 hover:text-white transition flex items-center gap-2"
               >
@@ -514,28 +300,6 @@ export const Header: React.FC<HeaderProps> = ({
                 className="w-full text-left px-3 py-2 rounded-lg text-xs text-slate-300 hover:bg-slate-800 hover:text-white transition flex items-center gap-2"
               >
                 <Upload className="w-4 h-4 text-emerald-400" /> Import JSON Backup
-              </button>
-              <div className="border-t border-slate-800 my-1" />
-              <button
-                onClick={() => {
-                  setShowMenu(false);
-                  if (user) {
-                    void handleSignOut();
-                  } else {
-                    onOpenAuth();
-                  }
-                }}
-                className="w-full text-left px-3 py-2 rounded-lg text-xs text-slate-300 hover:bg-slate-800 hover:text-white transition flex items-center gap-2"
-              >
-                {user ? (
-                  <>
-                    <LogOut className="w-4 h-4 text-amber-400" /> Sign Out ({user.email?.split('@')[0]})
-                  </>
-                ) : (
-                  <>
-                    <LogIn className="w-4 h-4 text-indigo-400" /> Sign In / Create Account
-                  </>
-                )}
               </button>
               <button
                 onClick={handleResetSample}
