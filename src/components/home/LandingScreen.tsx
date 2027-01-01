@@ -1,9 +1,8 @@
 import React, { useRef, useState } from 'react';
 import { User } from 'firebase/auth';
 import { Logo } from '../common/Logo';
-import { ALL_TEMPLATES, TemplateRenderer } from '../templates/TemplateRenderer';
+import { ALL_TEMPLATES } from '../templates/TemplateRenderer';
 import { LegalModal, LegalTab } from '../legal/LegalModal';
-import { SAMPLE_RESUME } from '../../core/constants/sampleResume';
 import { TemplateId } from '../../core/types/resume';
 import {
   UploadCloud,
@@ -16,7 +15,6 @@ import {
   FileCheck,
   Target,
   Zap,
-  Eye,
   LogIn,
   LogOut,
   Cloud,
@@ -53,7 +51,6 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
 }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isDragging, setIsDragging] = useState(false);
-  const [previewTemplateId, setPreviewTemplateId] = useState<TemplateId>('modern_classic');
   const [legalTab, setLegalTab] = useState<LegalTab | null>(null);
   const [showAccountMenu, setShowAccountMenu] = useState(false);
 
@@ -93,12 +90,11 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
             <button
               type="button"
               onClick={onOpenPricing}
-              className="flex items-center gap-1 px-2 sm:px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-[11px] sm:text-xs font-semibold text-emerald-300 border border-emerald-500/30 transition whitespace-nowrap"
+              className="flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-[11px] sm:text-xs font-semibold text-emerald-300 border border-emerald-500/30 transition whitespace-nowrap"
               title="View Export Credits & ₹50 Pricing"
             >
               <CreditCard className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-              <span>{exportCredits}</span>
-              <span className="hidden sm:inline">Credits</span>
+              <span>Credits</span>
             </button>
           )}
 
@@ -466,7 +462,7 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
         </div>
       </section>
 
-      {/* Feature Section 1: 7 ATS Templates + Interactive Preview Gallery */}
+      {/* Feature Section 1: Interactive Template Gallery */}
       <section id="templates" className="px-6 sm:px-12 py-16 border-t border-slate-900 bg-slate-950/60">
         <div className="max-w-6xl mx-auto">
           <div className="text-center max-w-xl mx-auto mb-10">
@@ -474,88 +470,43 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
               Interactive Template Gallery
             </span>
             <h2 className="text-3xl font-extrabold text-white tracking-tight">
-              7 Templates Built to Pass Automated Filters
+              Templates Built to Pass Automated Filters
             </h2>
             <p className="text-xs text-slate-400 mt-2">
-              Click any template below to preview it live, then launch the workspace with one click.
+              Choose any ATS-friendly layout below and launch the workspace with one click.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            {/* Template Selector List */}
-            <div className="lg:col-span-5 space-y-2.5">
-              {ALL_TEMPLATES.map((tmpl) => {
-                const isSelected = previewTemplateId === tmpl.id;
-                return (
-                  <div
-                    key={tmpl.id}
-                    onClick={() => setPreviewTemplateId(tmpl.id)}
-                    role="button"
-                    tabIndex={0}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        setPreviewTemplateId(tmpl.id);
-                      }
-                    }}
-                    className={`cursor-pointer p-4 rounded-2xl border transition flex items-start justify-between gap-3 ${
-                      isSelected
-                        ? 'bg-indigo-950/30 border-indigo-500 shadow-lg shadow-indigo-950/40'
-                        : 'bg-slate-900/60 hover:bg-slate-900 border-slate-800 hover:border-slate-700'
-                    }`}
-                  >
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2 mb-1">
-                        <span className="font-bold text-white text-sm">{tmpl.name}</span>
-                        <span className={`text-[10px] px-2 py-0.5 rounded border ${tmpl.badgeColor}`}>
-                          {tmpl.category}
-                        </span>
-                      </div>
-                      <p className="text-xs text-slate-400 leading-relaxed">{tmpl.tagline}</p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onOpenWorkspace(tmpl.id);
-                      }}
-                      className="shrink-0 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-[11px] font-bold text-white flex items-center gap-1 transition"
-                    >
-                      <span>Use</span>
-                      <ArrowRight className="w-3 h-3" />
-                    </button>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {ALL_TEMPLATES.map((tmpl) => (
+              <div
+                key={tmpl.id}
+                onClick={() => onOpenWorkspace(tmpl.id)}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    onOpenWorkspace(tmpl.id);
+                  }
+                }}
+                className="cursor-pointer p-5 rounded-2xl border bg-slate-900/60 hover:bg-slate-900 border-slate-800 hover:border-indigo-500/50 transition flex flex-col justify-between gap-4"
+              >
+                <div className="min-w-0">
+                  <div className="flex items-center justify-between gap-2 mb-1.5">
+                    <span className="font-bold text-white text-sm">{tmpl.name}</span>
+                    <span className={`text-[10px] px-2 py-0.5 rounded border ${tmpl.badgeColor}`}>
+                      {tmpl.category}
+                    </span>
                   </div>
-                );
-              })}
-            </div>
-
-            {/* Live Miniature Template Preview */}
-            <div className="lg:col-span-7 rounded-2xl bg-slate-900/80 border border-slate-800 p-4 shadow-2xl">
-              <div className="flex items-center justify-between pb-3 mb-3 border-b border-slate-800">
-                <div className="flex items-center gap-2 text-xs font-semibold text-slate-200">
-                  <Eye className="w-4 h-4 text-cyan-400" />
-                  <span>
-                    Live Preview:{' '}
-                    <strong className="text-white">
-                      {ALL_TEMPLATES.find((t) => t.id === previewTemplateId)?.name}
-                    </strong>
-                  </span>
+                  <p className="text-xs text-slate-400 leading-relaxed">{tmpl.tagline}</p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => onOpenWorkspace(previewTemplateId)}
-                  className="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white flex items-center gap-1.5 transition"
-                >
-                  <span>Edit This Template</span>
+                <div className="flex items-center gap-1 text-xs font-bold text-indigo-400">
+                  <span>Use Template</span>
                   <ArrowRight className="w-3.5 h-3.5" />
-                </button>
-              </div>
-              <div className="h-[440px] overflow-hidden rounded-xl bg-slate-950 border border-slate-800 flex justify-center pt-4">
-                <div className="origin-top scale-[0.48] sm:scale-[0.55] w-[210mm] pointer-events-none select-none">
-                  <TemplateRenderer resume={{ ...SAMPLE_RESUME, templateId: previewTemplateId }} />
                 </div>
               </div>
-            </div>
+            ))}
           </div>
         </div>
       </section>
