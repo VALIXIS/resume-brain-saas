@@ -32,7 +32,7 @@ interface LandingScreenProps {
   onStartRolePreset?: (role: 'swe' | 'pm' | 'data' | 'fresher') => void;
   onUploadFile: (file: File) => void;
   onOpenWorkspace: (templateId?: TemplateId) => void;
-  onOpenAuth?: () => void;
+  onOpenAuth?: (mode?: 'signin' | 'signup') => void;
   onOpenCloudResumes?: () => void;
   onOpenPricing?: () => void;
   onSignOut?: () => void;
@@ -166,7 +166,7 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
             onOpenAuth && (
               <button
                 type="button"
-                onClick={onOpenAuth}
+                onClick={() => onOpenAuth('signin')}
                 className="flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-[11px] sm:text-xs font-semibold text-slate-200 border border-slate-800 transition whitespace-nowrap"
               >
                 <LogIn className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
@@ -206,9 +206,80 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
         <p className="text-sm sm:text-base text-slate-400 max-w-2xl mx-auto leading-relaxed mb-4">
           Transform your resume into a top-tier candidate profile. 7 recruiter-tested templates, real-time diagnostic scoring, power verb enhancements, and zero API bills.
         </p>
-        <p className="text-xs text-slate-400 max-w-xl mx-auto mb-10">
-          First time testing? Drop any PDF resume, start from a blank canvas, or load our 85+ ATS Executive Sample in one click.
+        <p className="text-xs text-slate-400 max-w-xl mx-auto mb-7">
+          First time testing? Sign in or create a free account to sync across devices, or jump straight into the workspace.
         </p>
+
+        {/* Primary Sign In / Sign Up Two-Button Bar at Start of Homepage */}
+        <div className="flex flex-wrap items-center justify-center gap-3 mb-8">
+          {user ? (
+            <>
+              {onOpenCloudResumes && (
+                <button
+                  type="button"
+                  onClick={onOpenCloudResumes}
+                  className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white transition shadow-lg shadow-indigo-600/25 flex items-center gap-2"
+                >
+                  <Cloud className="w-4 h-4" />
+                  <span>My Cloud Resumes</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => onOpenWorkspace()}
+                className="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-white transition flex items-center gap-2"
+              >
+                <span>Open Workspace</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            </>
+          ) : (
+            onOpenAuth && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => onOpenAuth('signin')}
+                  className="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white transition shadow-lg shadow-indigo-600/25 flex items-center gap-2"
+                >
+                  <LogIn className="w-4 h-4" />
+                  <span>Sign In</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onOpenAuth('signup')}
+                  className="px-6 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-indigo-500/40 text-xs font-bold text-indigo-200 transition flex items-center gap-2"
+                >
+                  <Sparkles className="w-4 h-4 text-cyan-400" />
+                  <span>Sign Up Free</span>
+                </button>
+              </>
+            )
+          )}
+        </div>
+
+        {/* About Our Website Summary Card */}
+        <div className="max-w-4xl mx-auto mb-10 p-5 sm:p-6 rounded-2xl bg-slate-900/50 border border-slate-800/80 text-left">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="space-y-1.5 max-w-2xl">
+              <span className="text-[10px] uppercase tracking-wider font-bold text-cyan-400">
+                About Resume Brain SaaS
+              </span>
+              <h2 className="text-base sm:text-lg font-bold text-white">
+                Built by VALIXIS for Job Seekers, Engineers & Graduates
+              </h2>
+              <p className="text-xs text-slate-400 leading-relaxed">
+                Resume Brain combines 7 recruiter-tested ATS templates, a 4-dimension ATS Radar scorer, 1-tap job description keyword matching, Cover Letter & STAR Interview coaching, and transparent ₹50 pay-per-export credits—with 2 free starter exports and automatic local + cloud saving.
+              </p>
+            </div>
+            <a
+              href="#credits-saving"
+              className="shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 text-xs font-semibold text-indigo-300 transition self-start md:self-center"
+            >
+              <span>Credits & Saving Guide</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </a>
+          </div>
+        </div>
 
         {/* 3 Primary Action Cards */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5 max-w-4xl mx-auto text-left mb-14 items-stretch">
@@ -652,7 +723,7 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
                   onOpenAuth && (
                     <button
                       type="button"
-                      onClick={onOpenAuth}
+                      onClick={() => onOpenAuth('signin')}
                       className="w-full py-2.5 px-4 rounded-xl bg-indigo-600/20 hover:bg-indigo-600/30 border border-indigo-500/30 text-xs font-bold text-indigo-200 transition flex items-center justify-center gap-1.5"
                     >
                       <LogIn className="w-3.5 h-3.5" /> Sign In for Cloud Sync

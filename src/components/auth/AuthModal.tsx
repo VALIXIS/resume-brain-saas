@@ -32,6 +32,7 @@ interface AuthModalProps {
   isOpen: boolean;
   onClose: () => void;
   currentUser?: User | null;
+  initialMode?: 'signin' | 'signup';
   onUserRefreshed?: (user: User | null) => void;
 }
 
@@ -39,9 +40,18 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   isOpen,
   onClose,
   currentUser,
+  initialMode = 'signin',
   onUserRefreshed,
 }) => {
-  const [mode, setMode] = useState<'signin' | 'signup' | 'forgot'>('signin');
+  const [mode, setMode] = useState<'signin' | 'signup' | 'forgot'>(initialMode);
+
+  React.useEffect(() => {
+    if (isOpen) {
+      setMode(initialMode);
+      setError(null);
+      setNotice(null);
+    }
+  }, [isOpen, initialMode]);
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');

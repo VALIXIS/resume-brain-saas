@@ -66,6 +66,7 @@ export function App() {
   const [toast, setToast] = useState<ToastItem | null>(null);
   const { theme, toggleTheme } = useTheme();
   const [isAuthOpen, setIsAuthOpen] = useState(false);
+  const [authModalMode, setAuthModalMode] = useState<'signin' | 'signup'>('signin');
   const [isCloudOpen, setIsCloudOpen] = useState(false);
   const [mobileTab, setMobileTab] = useState<'editor' | 'preview'>('editor');
   const [scanningFileName, setScanningFileName] = useState('resume_document.pdf');
@@ -376,7 +377,10 @@ export function App() {
             }
             setCurrentScreen('workspace');
           }}
-          onOpenAuth={() => setIsAuthOpen(true)}
+          onOpenAuth={(mode) => {
+            setAuthModalMode(mode ?? 'signin');
+            setIsAuthOpen(true);
+          }}
           onOpenCloudResumes={() => setIsCloudOpen(true)}
           onOpenPricing={() => {
             setEmptyCreditPrompt(false);
@@ -389,6 +393,7 @@ export function App() {
           isOpen={isAuthOpen}
           onClose={() => setIsAuthOpen(false)}
           currentUser={user}
+          initialMode={authModalMode}
           onUserRefreshed={(u) => {
             setUser(u);
             if (u && isUserVerifiedForSync(u)) {
@@ -409,7 +414,10 @@ export function App() {
             setSyncStatus('synced');
             setCurrentScreen('workspace');
           }}
-          onOpenAuth={() => setIsAuthOpen(true)}
+          onOpenAuth={() => {
+            setAuthModalMode('signin');
+            setIsAuthOpen(true);
+          }}
           onSyncSuccess={() => setSyncStatus('synced')}
         />
 
@@ -593,6 +601,7 @@ export function App() {
         isOpen={isAuthOpen}
         onClose={() => setIsAuthOpen(false)}
         currentUser={user}
+        initialMode={authModalMode}
         onUserRefreshed={(u) => {
           setUser(u);
           if (u && isUserVerifiedForSync(u)) {

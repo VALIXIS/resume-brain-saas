@@ -71,6 +71,8 @@ export function getAuthErrorMessage(err: unknown): string {
         return 'Network error. Check your internet connection and retry.';
       case 'auth/user-disabled':
         return 'This account has been disabled. Contact support.';
+      case 'auth/unauthorized-domain':
+        return 'This domain is not authorized in Firebase Console (Authentication → Settings → Authorized domains).';
       default:
         return err.message || 'Authentication failed. Please try again.';
     }
