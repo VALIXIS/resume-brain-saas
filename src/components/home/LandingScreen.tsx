@@ -77,6 +77,7 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
   const [showAccountMenu, setShowAccountMenu] = useState(false);
   const [sidebarExpanded, setSidebarExpanded] = useState(false);
   const [activeView, setActiveView] = useState<DashboardView>('home');
+  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
 
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
@@ -113,6 +114,40 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
           )}
           <Logo size="sm" showTagline={false} onClick={() => setActiveView('home')} className="cursor-pointer shrink-0 sm:hidden" />
           <Logo size="md" onClick={() => setActiveView('home')} className="hidden sm:flex cursor-pointer shrink-0" />
+        </div>
+
+        {/* 3 Top Navigation Headings */}
+        <div className="hidden lg:flex items-center gap-6 xl:gap-8 text-xs font-semibold text-slate-400 whitespace-nowrap">
+          <a
+            href="#templates"
+            onClick={(e) => {
+              if (user) {
+                e.preventDefault();
+                setActiveView('resumes');
+              }
+            }}
+            className="hover:text-white transition"
+          >
+            ATS Resumes
+          </a>
+          <a
+            href="#radar"
+            onClick={() => {
+              if (user) setActiveView('home');
+            }}
+            className="hover:text-white transition"
+          >
+            ATS Radar
+          </a>
+          <a
+            href="#security"
+            onClick={() => {
+              if (user) setActiveView('home');
+            }}
+            className="hover:text-white transition"
+          >
+            Privacy
+          </a>
         </div>
 
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
@@ -165,8 +200,7 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
                       type="button"
                       onClick={() => {
                         setShowAccountMenu(false);
-                        setActiveView('home');
-                        onSignOut();
+                        setShowLogoutConfirm(true);
                       }}
                       className="w-full text-left px-3 py-2 rounded-lg text-xs text-rose-400 hover:bg-rose-500/10 flex items-center gap-2"
                     >
@@ -244,17 +278,14 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
             {onSignOut && (
               <button
                 type="button"
-                onClick={() => {
-                  setActiveView('home');
-                  onSignOut();
-                }}
+                onClick={() => setShowLogoutConfirm(true)}
                 title="Log Out"
                 aria-label="Log Out"
                 className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold text-rose-400 hover:bg-rose-500/10 transition ${
                   sidebarExpanded ? 'justify-start' : 'justify-center'
                 }`}
               >
-                <LogOut className="w-4 h-4 shrink-0" />
+                <LogOut className="w-4 h-4 shrink-0" strokeWidth={1.75} />
                 {sidebarExpanded && <span>Log Out</span>}
               </button>
             )}
@@ -829,6 +860,46 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
         onSelectTab={setLegalTab}
         onClose={() => setLegalTab(null)}
       />
+
+      {/* Log Out Confirmation Dialog */}
+      {showLogoutConfirm && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-in fade-in duration-150"
+          onClick={() => setShowLogoutConfirm(false)}
+        >
+          <div
+            className="w-full max-w-sm rounded-2xl bg-slate-900 border border-slate-800 shadow-2xl p-6 space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="space-y-1.5">
+              <h2 className="text-base font-bold text-white">Would you like to log out?</h2>
+              <p className="text-xs text-slate-400">
+                Your locally saved resume drafts remain safe in this browser.
+              </p>
+            </div>
+            <div className="flex items-center justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setShowLogoutConfirm(false)}
+                className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 transition"
+              >
+                No
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowLogoutConfirm(false);
+                  setActiveView('home');
+                  onSignOut?.();
+                }}
+                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-xs font-bold text-white transition"
+              >
+                Yes, Log Out
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
