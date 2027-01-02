@@ -74,6 +74,26 @@ export function App() {
   const [pendingParsedResume, setPendingParsedResume] = useState<Resume | null>(null);
 
   const [user, setUser] = useState<User | null>(null);
+  const [previewSignedIn, setPreviewSignedIn] = useState<boolean>(() => {
+    return Boolean(
+      (import.meta as unknown as { env?: { DEV?: boolean } }).env?.DEV &&
+        typeof window !== 'undefined' &&
+        window.location.search.includes('previewSignedIn=1'),
+    );
+  });
+  const previewMockUser = useMemo<User | null>(() => {
+    if (previewSignedIn) {
+      return {
+        uid: 'preview_user',
+        email: 'alex.vance@valixis.tech',
+        displayName: 'Alex Vance',
+        emailVerified: true,
+        providerData: [{ providerId: 'google.com' }],
+      } as unknown as User;
+    }
+    return null;
+  }, [previewSignedIn]);
+  const activeUser = user ?? previewMockUser;
   const [isOnline, setIsOnline] = useState<boolean>(
     typeof navigator !== 'undefined' ? navigator.onLine : true,
   );
@@ -375,7 +395,10 @@ export function App() {
     return (
       <>
         <LandingScreen
-          user={user}
+          user={activeUser}
+          currentResume={resume}
+          isOnline={isOnline}
+          theme={theme}
           exportCredits={exportCredits}
           onStartBlank={handleStartBlank}
           onStartSample={handleStartSample}
@@ -391,12 +414,46 @@ export function App() {
             setAuthModalMode(mode ?? 'signin');
             setIsAuthOpen(true);
           }}
-          onOpenCloudResumes={() => setIsCloudOpen(true)}
           onOpenPricing={() => {
             setEmptyCreditPrompt(false);
             setIsPricingOpen(true);
           }}
-          onSignOut={() => void signOutUser()}
+          onSignOut={() => {
+            setPreviewSignedIn(false);
+            if (typeof window !== 'undefined' && window.location.search.includes('previewSignedIn=1')) {
+              window.history.replaceState({}, '', window.location.pathname);
+            }
+            void signOutUser().catch(() => {});
+            setToast({
+              id: String(Date.now()),
+              message: 'Signed out successfully.',
+              variant: 'info',
+            });
+          }}
+          onLoadResume={(loaded) => {
+            skipNextAutoSyncRef.current = true;
+            setResume(loaded);
+            setSyncStatus('synced');
+            setCurrentScreen('workspace');
+          }}
+          onCreditsUpdated={(c) => {
+            setExportCredits(c);
+            setToast({
+              id: String(Date.now()),
+              message: `Export credits updated (${c} available).`,
+              variant: 'success',
+            });
+          }}
+          onToggleTheme={toggleTheme}
+          onDeleteAllResumes={() => {
+            const fresh = resetToSampleResume();
+            setResume(fresh);
+            setToast({
+              id: String(Date.now()),
+              message: 'Local resume drafts deleted and reset to starter.',
+              variant: 'info',
+            });
+          }}
         />
 
         <AuthModal

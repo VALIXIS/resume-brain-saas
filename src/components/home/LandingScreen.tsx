@@ -3,7 +3,12 @@ import { User } from 'firebase/auth';
 import { Logo } from '../common/Logo';
 import { ALL_TEMPLATES } from '../templates/TemplateRenderer';
 import { LegalModal, LegalTab } from '../legal/LegalModal';
-import { TemplateId } from '../../core/types/resume';
+import { ProfilePage } from '../dashboard/ProfilePage';
+import { TemplatesListPage } from '../dashboard/TemplatesListPage';
+import { CreditsPage } from '../dashboard/CreditsPage';
+import { SettingsPage } from '../dashboard/SettingsPage';
+import { Resume, TemplateId } from '../../core/types/resume';
+import { AppTheme } from '../../core/hooks/useTheme';
 import {
   UploadCloud,
   FileText,
@@ -17,13 +22,21 @@ import {
   Zap,
   LogIn,
   LogOut,
-  Cloud,
   CreditCard,
   HardDrive,
+  Menu,
+  User as UserIcon,
+  Home,
+  Settings,
 } from 'lucide-react';
+
+export type DashboardView = 'home' | 'resumes' | 'credits' | 'settings' | 'profile';
 
 interface LandingScreenProps {
   user?: User | null;
+  currentResume?: Resume;
+  isOnline?: boolean;
+  theme?: AppTheme;
   exportCredits?: number;
   onStartBlank: () => void;
   onStartSample: () => void;
@@ -31,13 +44,19 @@ interface LandingScreenProps {
   onUploadFile: (file: File) => void;
   onOpenWorkspace: (templateId?: TemplateId) => void;
   onOpenAuth?: (mode?: 'signin' | 'signup') => void;
-  onOpenCloudResumes?: () => void;
   onOpenPricing?: () => void;
   onSignOut?: () => void;
+  onLoadResume?: (resume: Resume) => void;
+  onCreditsUpdated?: (credits: number) => void;
+  onToggleTheme?: () => void;
+  onDeleteAllResumes?: () => void;
 }
 
 export const LandingScreen: React.FC<LandingScreenProps> = ({
   user,
+  currentResume,
+  isOnline = true,
+  theme = 'dark',
   exportCredits = 2,
   onStartBlank,
   onStartSample,
@@ -45,14 +64,19 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
   onUploadFile,
   onOpenWorkspace,
   onOpenAuth,
-  onOpenCloudResumes,
   onOpenPricing,
   onSignOut,
+  onLoadResume,
+  onCreditsUpdated,
+  onToggleTheme,
+  onDeleteAllResumes,
 }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [legalTab, setLegalTab] = useState<LegalTab | null>(null);
   const [showAccountMenu, setShowAccountMenu] = useState(false);
+  const [sidebarExpanded, setSidebarExpanded] = useState(false);
+  const [activeView, setActiveView] = useState<DashboardView>('home');
 
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
@@ -71,22 +95,29 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans selection:bg-indigo-500 selection:text-white">
+    <div className="h-screen overflow-hidden bg-slate-950 text-slate-100 flex flex-col font-sans selection:bg-indigo-500 selection:text-white">
       {/* Top Navbar */}
-      <nav className="h-16 px-3 sm:px-8 lg:px-12 border-b border-slate-900 bg-slate-950/80 backdrop-blur-md flex items-center justify-between gap-2 sticky top-0 z-40">
-        <Logo size="sm" showTagline={false} className="shrink-0 sm:hidden" />
-        <Logo size="md" className="hidden sm:flex shrink-0" />
-
-        <div className="hidden lg:flex items-center gap-6 xl:gap-8 text-xs font-semibold text-slate-400 whitespace-nowrap">
-          <a href="#templates" className="hover:text-white transition">7 ATS Templates</a>
-          <a href="#radar" className="hover:text-white transition">ATS Radar</a>
-          <a href="#credits-saving" className="hover:text-white transition">Credits & Saving</a>
-          <a href="#security" className="hover:text-white transition">Privacy</a>
+      <nav className="h-16 shrink-0 px-3 sm:px-6 border-b border-slate-900 bg-slate-950/80 backdrop-blur-md flex items-center justify-between gap-2 z-40">
+        <div className="flex items-center gap-2 shrink-0">
+          {user && (
+            <button
+              type="button"
+              onClick={() => setSidebarExpanded((prev) => !prev)}
+              aria-label="Toggle navigation sidebar"
+              aria-expanded={sidebarExpanded}
+              className="p-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-800 transition min-w-[36px] min-h-[36px] flex items-center justify-center"
+              title={sidebarExpanded ? 'Collapse sidebar' : 'Expand sidebar'}
+            >
+              <Menu className="w-4 h-4" />
+            </button>
+          )}
+          <Logo size="sm" showTagline={false} onClick={() => setActiveView('home')} className="cursor-pointer shrink-0 sm:hidden" />
+          <Logo size="md" onClick={() => setActiveView('home')} className="hidden sm:flex cursor-pointer shrink-0" />
         </div>
 
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-          {/* Credits Pill */}
-          {onOpenPricing && (
+          {/* Credits Pill (only when signed out; signed-in users have Credits in sidebar & profile) */}
+          {!user && onOpenPricing && (
             <button
               type="button"
               onClick={onOpenPricing}
@@ -104,10 +135,10 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
               <button
                 type="button"
                 onClick={() => setShowAccountMenu((p) => !p)}
-                className="flex items-center gap-1.5 px-2 sm:px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-[11px] sm:text-xs font-semibold text-slate-200 border border-slate-800 transition whitespace-nowrap"
+                className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-[11px] sm:text-xs font-semibold text-slate-200 border border-slate-800 transition whitespace-nowrap"
               >
-                <span className="w-2 h-2 rounded-full bg-emerald-400" />
-                <span className="max-w-[68px] sm:max-w-[90px] truncate">
+                <UserIcon className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+                <span className="max-w-[80px] sm:max-w-[120px] truncate">
                   {user.displayName || user.email?.split('@')[0] || 'Account'}
                 </span>
               </button>
@@ -119,40 +150,27 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
                     </p>
                     <p className="text-[11px] text-slate-400 truncate">{user.email}</p>
                   </div>
-                  {onOpenCloudResumes && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setShowAccountMenu(false);
-                        onOpenCloudResumes();
-                      }}
-                      className="w-full text-left px-3 py-2 rounded-lg text-xs text-slate-200 hover:bg-slate-800 flex items-center gap-2"
-                    >
-                      <Cloud className="w-3.5 h-3.5 text-indigo-400" /> My Cloud Resumes
-                    </button>
-                  )}
-                  {onOpenPricing && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setShowAccountMenu(false);
-                        onOpenPricing();
-                      }}
-                      className="w-full text-left px-3 py-2 rounded-lg text-xs text-emerald-300 hover:bg-slate-800 flex items-center gap-2"
-                    >
-                      <CreditCard className="w-3.5 h-3.5 text-emerald-400" /> Credits ({exportCredits})
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowAccountMenu(false);
+                      setActiveView('profile');
+                    }}
+                    className="w-full text-left px-3 py-2 rounded-lg text-xs text-slate-200 hover:bg-slate-800 flex items-center gap-2"
+                  >
+                    <UserIcon className="w-3.5 h-3.5 text-indigo-400" /> My Profile
+                  </button>
                   {onSignOut && (
                     <button
                       type="button"
                       onClick={() => {
                         setShowAccountMenu(false);
+                        setActiveView('home');
                         onSignOut();
                       }}
                       className="w-full text-left px-3 py-2 rounded-lg text-xs text-rose-400 hover:bg-rose-500/10 flex items-center gap-2"
                     >
-                      <LogOut className="w-3.5 h-3.5" /> Sign Out
+                      <LogOut className="w-3.5 h-3.5" /> Log Out
                     </button>
                   )}
                 </div>
@@ -171,18 +189,104 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
             )
           )}
 
-          <button
-            onClick={() => onOpenWorkspace()}
-            className="flex items-center gap-1 px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-[11px] sm:text-xs font-bold text-white transition shadow-md shadow-indigo-600/25 whitespace-nowrap shrink-0"
-          >
-            <span className="hidden sm:inline">Open Workspace</span>
-            <span className="sm:hidden">Workspace</span>
-            <ArrowRight className="w-3.5 h-3.5 shrink-0" />
-          </button>
+          {!user && (
+            <button
+              onClick={() => onOpenWorkspace()}
+              className="flex items-center gap-1 px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-[11px] sm:text-xs font-bold text-white transition shadow-md shadow-indigo-600/25 whitespace-nowrap shrink-0"
+            >
+              <span className="hidden sm:inline">Open Workspace</span>
+              <span className="sm:hidden">Workspace</span>
+              <ArrowRight className="w-3.5 h-3.5 shrink-0" />
+            </button>
+          )}
         </div>
       </nav>
 
-      <main className="flex-1">
+      <div className="flex flex-1 min-h-0 overflow-hidden">
+        {/* Signed-In Fixed Full-Height Sidebar (Sketch outline icons when collapsed; names when expanded via ☰) */}
+        {user && (
+          <aside
+            className={`h-full overflow-hidden shrink-0 border-r border-slate-900 bg-slate-950/90 flex flex-col justify-between py-4 transition-all duration-200 ${
+              sidebarExpanded ? 'w-52 px-3' : 'w-16 px-2 items-center'
+            }`}
+          >
+            <div className="space-y-1.5 w-full">
+              {[
+                { id: 'home' as const, label: 'Home', icon: Home },
+                { id: 'resumes' as const, label: 'Resumes', icon: FileText },
+                { id: 'credits' as const, label: 'Credits', icon: CreditCard },
+                { id: 'settings' as const, label: 'Settings', icon: Settings },
+              ].map((item) => {
+                const isActive = activeView === item.id;
+                const Icon = item.icon;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setActiveView(item.id)}
+                    title={item.label}
+                    aria-label={item.label}
+                    className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition ${
+                      sidebarExpanded ? 'justify-start' : 'justify-center'
+                    } ${
+                      isActive
+                        ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/25'
+                        : 'text-slate-400 hover:text-white hover:bg-slate-900'
+                    }`}
+                  >
+                    <Icon className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+                    {sidebarExpanded && <span className="truncate">{item.label}</span>}
+                  </button>
+                );
+              })}
+            </div>
+
+            {onSignOut && (
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveView('home');
+                  onSignOut();
+                }}
+                title="Log Out"
+                aria-label="Log Out"
+                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold text-rose-400 hover:bg-rose-500/10 transition ${
+                  sidebarExpanded ? 'justify-start' : 'justify-center'
+                }`}
+              >
+                <LogOut className="w-4 h-4 shrink-0" />
+                {sidebarExpanded && <span>Log Out</span>}
+              </button>
+            )}
+          </aside>
+        )}
+
+      <main className="flex-1 overflow-y-auto">
+      {user && activeView === 'profile' && currentResume ? (
+        <ProfilePage
+          user={user}
+          currentResume={currentResume}
+          isOnline={isOnline}
+          exportCredits={exportCredits}
+          onLoadResume={(loaded) => onLoadResume?.(loaded)}
+          onGoToCredits={() => setActiveView('credits')}
+        />
+      ) : user && activeView === 'resumes' ? (
+        <TemplatesListPage
+          activeTemplateId={currentResume?.templateId}
+          onSelectTemplate={(tmplId) => onOpenWorkspace(tmplId)}
+        />
+      ) : user && activeView === 'credits' ? (
+        <CreditsPage onCreditsUpdated={onCreditsUpdated} />
+      ) : user && activeView === 'settings' ? (
+        <SettingsPage
+          theme={theme}
+          onToggleTheme={() => onToggleTheme?.()}
+          onOpenLegal={(tab) => setLegalTab(tab)}
+          onDeleteAllResumes={() => onDeleteAllResumes?.()}
+        />
+      ) : (
+        <>
       {/* Hero Section */}
       <section className="relative px-6 sm:px-12 pt-16 pb-20 max-w-6xl mx-auto w-full text-center overflow-hidden">
         {/* Glow Spheres */}
@@ -206,39 +310,17 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
           First time testing? Sign in or create a free account to sync across devices, or jump straight into the workspace.
         </p>
 
-        {/* Primary Sign In / Sign Up Two-Button Bar at Start of Homepage */}
+        {/* Primary Sign In / Sign Up Two-Button Bar (or ONLY Open Workspace when signed in) */}
         <div className="flex flex-wrap items-center justify-center gap-3 mb-8">
           {user ? (
-            <>
-              {onOpenCloudResumes && (
-                <button
-                  type="button"
-                  onClick={onOpenCloudResumes}
-                  className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white transition shadow-lg shadow-indigo-600/25 flex items-center gap-2"
-                >
-                  <Cloud className="w-4 h-4" />
-                  <span>My Cloud Resumes</span>
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => onOpenWorkspace()}
-                className="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-white transition flex items-center gap-2"
-              >
-                <span>Open Workspace</span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
-              {onSignOut && (
-                <button
-                  type="button"
-                  onClick={onSignOut}
-                  className="px-5 py-2.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-xs font-bold text-rose-300 transition flex items-center gap-2"
-                >
-                  <LogOut className="w-4 h-4" />
-                  <span>Sign Out</span>
-                </button>
-              )}
-            </>
+            <button
+              type="button"
+              onClick={() => onOpenWorkspace()}
+              className="px-7 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white transition shadow-lg shadow-indigo-600/25 flex items-center gap-2"
+            >
+              <span>Open Workspace</span>
+              <ArrowRight className="w-4 h-4" />
+            </button>
           ) : (
             onOpenAuth && (
               <>
@@ -672,13 +754,13 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
                 </ul>
               </div>
               <div className="flex gap-2">
-                {user && onOpenCloudResumes ? (
+                {user ? (
                   <button
                     type="button"
-                    onClick={onOpenCloudResumes}
+                    onClick={() => setActiveView('profile')}
                     className="w-full py-2.5 px-4 rounded-xl bg-indigo-600/20 hover:bg-indigo-600/30 border border-indigo-500/30 text-xs font-bold text-indigo-200 transition flex items-center justify-center gap-1.5"
                   >
-                    <Cloud className="w-3.5 h-3.5" /> Open My Cloud Resumes
+                    <UserIcon className="w-3.5 h-3.5" /> Open My Profile &amp; Cloud Resumes
                   </button>
                 ) : (
                   onOpenAuth && (
@@ -719,10 +801,10 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
           </button>
         </div>
       </section>
-      </main>
-
-      {/* Footer */}
-      <footer className="mt-auto px-6 sm:px-12 py-8 border-t border-slate-900 bg-slate-950 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
+        </>
+      )}
+      {/* Footer (scrolls with right-side content) */}
+      <footer className="mt-12 px-6 sm:px-12 py-8 border-t border-slate-900 bg-slate-950 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
         <Logo size="sm" showTagline={false} />
         <p>© 2026 VALIXIS CORE • Resume Brain. All rights reserved.</p>
         <div className="flex flex-wrap items-center gap-4">
@@ -738,6 +820,8 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
           <a href="https://github.com/VALIXIS/resume-brain-saas" target="_blank" rel="noreferrer" className="hover:text-slate-200">GitHub</a>
         </div>
       </footer>
+      </main>
+      </div>
 
       <LegalModal
         isOpen={legalTab !== null}
